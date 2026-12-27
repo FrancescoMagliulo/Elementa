@@ -18,40 +18,167 @@
   <link rel="stylesheet" href="css/animations.css">
 </head>
 <body data-mode="game">
-  <!-- Gradienti condivisi dai disegni delle armi -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#f1f5fb"/><stop offset=".45" stop-color="#a9b4c8"/><stop offset="1" stop-color="#4d576b"/>
-      </linearGradient>
-      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fbe7a1"/><stop offset=".55" stop-color="#d0a23f"/><stop offset="1" stop-color="#7d5a1b"/>
-      </linearGradient>
-      <linearGradient id="g-wood" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#8a5f45"/><stop offset=".5" stop-color="#4f3624"/><stop offset="1" stop-color="#2a1c12"/>
-      </linearGradient>
-      <linearGradient id="g-iron" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#7c8294"/><stop offset=".5" stop-color="#434857"/><stop offset="1" stop-color="#1f222c"/>
-      </linearGradient>
-    </defs>
-  </svg>
-
   <div id="embers" aria-hidden="true"></div>
-
-  <div id="app">
-    <header id="topbar" hidden></header>
-    <main id="screen"></main>
-  </div>
+  <div id="app"><header id="topbar" hidden></header><main id="screen"></main></div>
   <nav id="nav" hidden></nav>
-
-  <div id="update-banner" hidden>
-    <span>Nuova versione disponibile</span>
-    <button type="button" class="btn btn-primary btn-sm" data-act="update-now">Aggiorna</button>
-  </div>
-
+  <div id="update-banner" hidden><span>Nuova versione disponibile</span><button type="button" class="btn btn-primary btn-sm" data-act="update-now">Aggiorna</button></div>
   <div id="modal" hidden></div>
   <div id="toasts" aria-live="polite"></div>
-
+  <!-- Controllo di avvio: se il gioco non parte, mostra cosa manca invece di una pagina vuota.
+       Quando aggiungiamo file nuovi (js o immagini) l'elenco FILES va aggiornato. -->
+  <script>
+  (function () {
+    var FILES = [
+  "assets/characters/acqua_3.webp",
+  "assets/characters/acqua_3_face.webp",
+  "assets/characters/acqua_4.webp",
+  "assets/characters/acqua_4_face.webp",
+  "assets/characters/acqua_5.webp",
+  "assets/characters/acqua_5_face.webp",
+  "assets/characters/acqua_f.webp",
+  "assets/characters/acqua_f_face.webp",
+  "assets/characters/acqua_m.webp",
+  "assets/characters/acqua_m_face.webp",
+  "assets/characters/aria_3.webp",
+  "assets/characters/aria_3_face.webp",
+  "assets/characters/aria_4.webp",
+  "assets/characters/aria_4_face.webp",
+  "assets/characters/aria_5.webp",
+  "assets/characters/aria_5_face.webp",
+  "assets/characters/aria_f.webp",
+  "assets/characters/aria_f_face.webp",
+  "assets/characters/aria_m.webp",
+  "assets/characters/aria_m_face.webp",
+  "assets/characters/terra_3.webp",
+  "assets/characters/terra_3_face.webp",
+  "assets/characters/terra_4.webp",
+  "assets/characters/terra_4_face.webp",
+  "assets/characters/terra_5.webp",
+  "assets/characters/terra_5_face.webp",
+  "assets/characters/terra_f.webp",
+  "assets/characters/terra_f_face.webp",
+  "assets/characters/terra_m.webp",
+  "assets/characters/terra_m_face.webp",
+  "assets/icons/apple-touch-icon.png",
+  "assets/icons/icon-192.png",
+  "assets/icons/icon-512.png",
+  "assets/icons/icon-maskable-512.png",
+  "assets/items/amuleto_1.webp",
+  "assets/items/amuleto_2.webp",
+  "assets/items/amuleto_3.webp",
+  "assets/items/amuleto_4.webp",
+  "assets/items/anello_1.webp",
+  "assets/items/anello_2.webp",
+  "assets/items/anello_3.webp",
+  "assets/items/anello_4.webp",
+  "assets/items/arma_1.webp",
+  "assets/items/arma_2.webp",
+  "assets/items/arma_3.webp",
+  "assets/items/arma_4.webp",
+  "assets/items/arma_5.webp",
+  "assets/items/arma_6.webp",
+  "assets/items/arma_7.webp",
+  "assets/items/arma_8.webp",
+  "assets/items/armatura_1.webp",
+  "assets/items/armatura_2.webp",
+  "assets/items/armatura_3.webp",
+  "assets/items/armatura_4.webp",
+  "assets/items/armatura_5.webp",
+  "assets/items/elmo_1.webp",
+  "assets/items/elmo_2.webp",
+  "assets/items/elmo_3.webp",
+  "assets/items/elmo_4.webp",
+  "assets/items/elmo_5.webp",
+  "assets/items/guanti_1.webp",
+  "assets/items/guanti_2.webp",
+  "assets/items/guanti_3.webp",
+  "assets/items/guanti_4.webp",
+  "assets/items/reliquia_1.webp",
+  "assets/items/reliquia_2.webp",
+  "assets/items/reliquia_3.webp",
+  "assets/items/reliquia_4.webp",
+  "assets/items/reliquia_5.webp",
+  "assets/items/reliquia_6.webp",
+  "assets/items/stivali_1.webp",
+  "assets/items/stivali_2.webp",
+  "assets/items/stivali_3.webp",
+  "assets/items/stivali_4.webp",
+  "css/animations.css",
+  "css/components.css",
+  "css/theme.css",
+  "js/core/events.js",
+  "js/core/format.js",
+  "js/core/rng.js",
+  "js/core/state.js",
+  "js/core/storage.js",
+  "js/core/version.js",
+  "js/data/appearance.js",
+  "js/data/classes.js",
+  "js/data/elements.js",
+  "js/data/items.js",
+  "js/data/missions.js",
+  "js/data/stats.js",
+  "js/main.js",
+  "js/systems/allocation.js",
+  "js/systems/loot.js",
+  "js/systems/missions.js",
+  "js/systems/progression.js",
+  "js/systems/stats.js",
+  "js/ui/actions.js",
+  "js/ui/app.js",
+  "js/ui/components.js",
+  "js/ui/dom.js",
+  "js/ui/icons.js",
+  "js/ui/itemart.js",
+  "js/ui/pwa.js",
+  "js/ui/screens/create.js",
+  "js/ui/screens/customize.js",
+  "js/ui/screens/hero.js",
+  "js/ui/screens/inventory.js",
+  "js/ui/screens/missions.js",
+  "js/ui/screens/more.js",
+  "js/ui/tooltip.js",
+  "js/ui/uistate.js",
+  "manifest.json",
+  "sw.js"
+];
+    var boot = window.__elementaBoot = { ok: false, err: '' }; var shown = false;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function panel(missing, err) {
+      if (shown) return; shown = true;
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:999;overflow:auto;background:#0a0810;color:#ece6f7;font:15px/1.5 system-ui,sans-serif;padding:24px 18px;';
+      var h = '<div style="max-width:520px;margin:0 auto"><h2 style="font-family:Georgia,serif;color:#f0cf7e;margin:0 0 10px">Elementa non è partito</h2>';
+      if (missing.length) {
+        h += '<p>Questi file non sono stati trovati su GitHub:</p><ul style="color:#ff8c98">';
+        missing.forEach(function (m) { h += '<li>' + esc(m) + '</li>'; });
+        h += '</ul><p>Caricali nel repository <b>rispettando la cartella</b> (es. <code>js/ui/itemart.js</code>), poi ricarica.</p>';
+      } else { h += '<p>I file ci sono tutti, ma si è verificato un errore:</p>'; }
+      if (err) h += '<pre style="white-space:pre-wrap;background:#15101f;border:1px solid #2b2140;border-radius:10px;padding:10px;font-size:12px;color:#ffb36b">' + esc(err) + '</pre>';
+      h += '<p style="margin-top:18px"><button id="bt-reload" style="padding:12px 16px;border-radius:10px;border:0;background:#d4a94f;font-weight:700;margin:4px 6px 4px 0">Ricarica</button>';
+      h += '<button id="bt-repair" style="padding:12px 16px;border-radius:10px;border:1px solid #7a2530;background:#2a1016;color:#ff8c98;font-weight:700;margin:4px 0">Ripara (cancella cache e salvataggio)</button></p></div>';
+      d.innerHTML = h; document.body.appendChild(d);
+      document.getElementById('bt-reload').onclick = function () { location.reload(); };
+      document.getElementById('bt-repair').onclick = function () {
+        window.__elementaNoSave = true;
+        try { localStorage.removeItem('elementa.save'); } catch (e) {}
+        var jobs = [];
+        if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+      };
+    }
+    window.__elementaFail = function (err) { panel([], err); };
+    window.addEventListener('error', function (e) { if (!boot.ok) boot.err = (e && e.message) || boot.err; });
+    window.addEventListener('unhandledrejection', function (e) { if (!boot.ok) boot.err = String((e && e.reason) || boot.err); });
+    setTimeout(function () {
+      if (boot.ok) return;
+      Promise.all(FILES.map(function (f) {
+        return fetch(f, { cache: 'no-store' }).then(function (r) { return r.ok ? null : f + ' (' + r.status + ')'; }).catch(function () { return f + ' (non raggiungibile)'; });
+      })).then(function (res) { panel(res.filter(Boolean), boot.err); });
+    }, 3000);
+  })();
+  </script>
   <noscript><p style="padding:20px;color:#ece6f7">Elementa richiede JavaScript.</p></noscript>
   <script type="module" src="js/main.js"></script>
 </body>
