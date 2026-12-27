@@ -1,8 +1,6 @@
 // Punti statistica: quanti se ne guadagnano, cosa dà ogni punto e a cosa serve ogni statistica.
 export const POINTS_PER_LEVEL = 4;
 export const STAT_KEYS = ['VIT', 'ATK', 'DEF', 'VEL', 'CRT', 'CRD', 'SCH', 'FOR'];
-
-// perPoint = quanto aumenta la statistica con 1 punto. cap = limite massimo (se esiste).
 export const STAT_INFO = {
   VIT: { name: 'Vita', perPoint: 6, cap: null, unit: '', combat: true,
     desc: 'Quanti colpi riesci a sopportare prima di cadere. È la base di ogni build, soprattutto per chi sta in prima linea.' },
@@ -19,6 +17,6 @@ export const STAT_INFO = {
   SCH: { name: 'Schivata', perPoint: 0.25, cap: 40, unit: '%', combat: true,
     desc: 'La probabilità di evitare del tutto un colpo nemico. Massimo 40%.' },
   FOR: { name: 'Fortuna', perPoint: 1, cap: null, unit: '', combat: false,
-    desc: 'Fa cadere oggetti più rari dalle missioni (circa +1% verso le rarità alte ogni 10 punti, fino a +15%) e darà colpi fortunati con +25% di danno in combattimento.' },
+    desc: 'Fa cadere oggetti più rari dalle missioni (circa +1% verso le rarità alte ogni 10 punti, fino a +15%) e dà colpi fortunati con +25% di danno in combattimento.' },
 };
 export const fmtPerPoint = (k) => `+${String(STAT_INFO[k].perPoint).replace('.', ',')}${STAT_INFO[k].unit}`;

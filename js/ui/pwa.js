@@ -1,9 +1,7 @@
 // Service worker e avviso "Nuova versione disponibile"
 let registration = null; let hadController = false;
 const showBanner = () => { const b = document.getElementById('update-banner'); if (b) b.hidden = false; };
-export function applyUpdate() {
-  if (registration && registration.waiting) registration.waiting.postMessage('SKIP_WAITING'); else location.reload();
-}
+export function applyUpdate() { if (registration && registration.waiting) registration.waiting.postMessage('SKIP_WAITING'); else location.reload(); }
 export async function checkForUpdate() {
   if (!registration) return 'unsupported';
   try { await registration.update(); } catch (e) { return 'error'; }
@@ -25,7 +23,5 @@ export function registerSW() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch((e) => console.warn('[pwa] registrazione fallita', e));
   let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloading) return; reloading = true; location.reload();
-  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloading) return; reloading = true; location.reload(); });
 }

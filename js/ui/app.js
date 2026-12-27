@@ -1,8 +1,9 @@
 // Guscio dell'app: disegna schermate, barra superiore, navigazione e aggiorna i timer
 import { getState, hasCharacter } from '../core/state.js';
 import { lookOf, lookFace, auraColor } from '../data/appearance.js';
-import { fmtNum } from '../core/format.js';
+import { fmtNum, fmtDuration } from '../core/format.js';
 import { slotStatus, claimableCount } from '../systems/missions.js';
+import { craftStatus } from '../systems/forge.js';
 import { availablePoints, sumAlloc } from '../systems/allocation.js';
 import { ui } from './uistate.js';
 import { icon } from './icons.js';
@@ -11,10 +12,11 @@ import { hideTooltip } from './tooltip.js';
 import { createScreen } from './screens/create.js';
 import { heroScreen } from './screens/hero.js';
 import { missionsScreen, timeText } from './screens/missions.js';
+import { forgeScreen } from './screens/forge.js';
 import { inventoryScreen } from './screens/inventory.js';
 import { moreScreen } from './screens/more.js';
-const SCREENS = { hero: heroScreen, missions: missionsScreen, inventory: inventoryScreen, more: moreScreen };
-const TABS = [{ id: 'hero', label: 'Eroe', icon: 'hero' }, { id: 'missions', label: 'Missioni', icon: 'missions' },
+const SCREENS = { hero: heroScreen, missions: missionsScreen, forge: forgeScreen, inventory: inventoryScreen, more: moreScreen };
+const TABS = [{ id: 'hero', label: 'Eroe', icon: 'hero' }, { id: 'missions', label: 'Missioni', icon: 'missions' }, { id: 'forge', label: 'Forgia', icon: 'forge' },
   { id: 'inventory', label: 'Zaino', icon: 'bag' }, { id: 'more', label: 'Altro', icon: 'more' }];
 const $ = (id) => document.getElementById(id);
 export function render({ resetScroll = false } = {}) {
@@ -31,10 +33,12 @@ export function render({ resetScroll = false } = {}) {
       <div class="tb-gold">${icon('coin')} <b>${fmtNum(p.gold)}</b></div>`;
     screen.innerHTML = (SCREENS[ui.tab] || heroScreen)(state);
     const claimable = claimableCount(state); const points = Math.max(0, availablePoints(p) - sumAlloc(ui.draft));
+    const fj = craftStatus(state);
     nav.innerHTML = TABS.map((t) => {
       let badge = '';
       if (t.id === 'missions') badge = `<i class="badge" id="nav-badge" ${claimable ? '' : 'hidden'}>${claimable}</i>`;
       if (t.id === 'hero' && points > 0) badge = `<i class="badge pts" id="nav-badge-hero">${points}</i>`;
+      if (t.id === 'forge' && fj && fj.ready) badge = '<i class="badge pts" id="nav-badge-forge">✓</i>';
       return `<button type="button" class="nav-btn ${ui.tab === t.id ? 'active' : ''}" data-act="tab" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span>${badge}</button>`;
     }).join('');
   }
@@ -52,10 +56,25 @@ export function tick() {
       const bar = card.querySelector('[data-role="bar"]'); const time = card.querySelector('[data-role="time"]');
       if (bar) bar.style.width = `${(st.pct * 100).toFixed(1)}%`; if (time) time.textContent = timeText(slot, st);
     });
+    document.querySelectorAll('[data-until]').forEach((e) => {
+      const left = Number(e.dataset.until) - now; if (left <= 0) needRender = true; else e.textContent = fmtDuration(left);
+    });
+  }
+  if (ui.tab === 'forge') {
+    const fj = craftStatus(state, now); const card = document.querySelector('.craft.job');
+    if (card) {
+      if (!fj || (fj.ready ? '1' : '0') !== card.dataset.ready) needRender = true;
+      else {
+        const bar = card.querySelector('[data-role="forge-bar"]'); const time = card.querySelector('[data-role="forge-time"]');
+        if (bar) bar.style.width = `${(fj.pct * 100).toFixed(1)}%`; if (time) time.textContent = fj.ready ? 'Pronto!' : `Pronto tra ${fmtDuration(fj.remaining)}`;
+      }
+    } else if (fj) needRender = true;
   }
   const badge = document.getElementById('nav-badge');
   if (badge) { const n = claimableCount(state, now); badge.hidden = !n; badge.textContent = n; }
-  if (needRender) render();
+  const fb = document.getElementById('nav-badge-forge'); const fjs = craftStatus(state, now);
+  if (!!fb !== !!(fjs && fjs.ready)) needRender = true;
+  if (needRender && !document.getElementById('battle')) render();
 }
 export function buildEmbers() {
   const wrap = $('embers'); if (!wrap) return; let html = '';

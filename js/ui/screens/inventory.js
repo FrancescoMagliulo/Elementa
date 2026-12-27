@@ -7,8 +7,7 @@ import { slotIcon, icon } from '../icons.js';
 import { itemTile } from '../components.js';
 export function sortedBag(state) {
   const items = state.bag.filter((i) => ui.filter === 'all' || i.slot === ui.filter);
-  const r = (i) => RARITY_MAP[i.rarity].index;
-  const out = [...items];
+  const r = (i) => RARITY_MAP[i.rarity].index; const out = [...items];
   if (ui.sort === 'recent') out.reverse();
   else if (ui.sort === 'level') out.sort((a, b) => b.ilvl - a.ilvl || r(b) - r(a));
   else out.sort((a, b) => r(b) - r(a) || b.ilvl - a.ilvl);
@@ -26,7 +25,7 @@ export function inventoryScreen(state) {
       <option value="rarity" ${ui.sort === 'rarity' ? 'selected' : ''}>Rarità</option><option value="level" ${ui.sort === 'level' ? 'selected' : ''}>Livello oggetto</option>
       <option value="recent" ${ui.sort === 'recent' ? 'selected' : ''}>Più recenti</option></select></label></div>
     ${full ? '<p class="warn small">Zaino pieno: i nuovi oggetti verranno venduti automaticamente.</p>' : ''}
-    ${items.length ? `<div class="grid">${items.map(itemTile).join('')}</div>`
+    ${items.length ? `<div class="grid">${items.map((i) => itemTile(i)).join('')}</div>`
       : `<div class="empty">${icon('bag')}<p>${state.bag.length ? 'Nessun oggetto per questo filtro.' : 'Lo zaino è vuoto. Avvia una missione per trovare bottino!'}</p></div>`}`;
 }
 export const bulkCandidates = (state, maxIdx) => state.bag.filter((i) => !i.locked && RARITY_MAP[i.rarity].index <= maxIdx);
@@ -36,5 +35,5 @@ export function bulkModalHtml(state) {
     return `<button type="button" class="row-item" data-act="bulk-sell" data-max="${o.idx}" ${list.length ? '' : 'disabled'}>
       <span class="row-main"><b>${o.label}</b><small>${list.length} oggetti · ${fmtNum(gold)} oro</small></span><span class="btn btn-ghost btn-sm">Vendi</span></button>`;
   }).join('');
-  return `<h3>Vendi scarti</h3><p class="muted">Gli oggetti <b>bloccati</b> non vengono mai venduti. Gli equipaggiati nemmeno.</p>${rows}`;
+  return `<h3>Vendi scarti</h3><p class="muted">Gli oggetti <b>bloccati</b> non vengono mai venduti. Gli equipaggiati nemmeno. Per ottenere materiali usa invece lo <b>smantellamento</b> nella Forgia.</p>${rows}`;
 }

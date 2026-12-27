@@ -7,20 +7,27 @@ import { ZONE_MAP } from '../data/missions.js';
 import { STAT_KEYS } from '../data/stats.js';
 import { looksOf, LOOK_MAP, AURA_MAP, TITLES } from '../data/appearance.js';
 import { subclassesOf } from '../data/classes.js';
-import { startMission, claimMission, cancelMission, slotStatus, rescaleMissions } from '../systems/missions.js';
+import { startMission, claimMission, cancelMission, slotStatus, rescaleMissions, fightBoss } from '../systems/missions.js';
+import { POSTURES } from '../systems/combat.js';
 import { sellValue } from '../systems/progression.js';
 import { emptyAlloc, availablePoints, sumAlloc, suggestDistribution, addToDraft, respecCost } from '../systems/allocation.js';
+import * as F from '../systems/forge.js';
 import { fmtNum } from '../core/format.js';
 import { ui, freshCreate } from './uistate.js';
-import { openModal, closeModal, closeAllModals, replaceModal, toast, confirmDialog } from './dom.js';
+import { openModal, closeModal, closeAllModals, replaceModal, modalDepth, toast, confirmDialog } from './dom.js';
 import { findItem, itemModalHtml, slotModalHtml } from './components.js';
-import { claimResultHtml } from './screens/missions.js';
+import { claimResultHtml, bossResultHtml } from './screens/missions.js';
 import { bulkModalHtml, bulkCandidates } from './screens/inventory.js';
 import { customizeModalHtml } from './screens/customize.js';
+import { forgeItemModalHtml, dismantleList } from './screens/forge.js';
 import { NAME_RE } from './screens/create.js';
 import { applyUpdate, checkForUpdate } from './pwa.js';
 import { hideTooltip } from './tooltip.js';
+import { playBattle } from './battle.js';
 const render = (opts) => emit('ui:render', opts);
+let lastFight = null;
+const showModal = (html) => (modalDepth() > 0 ? replaceModal(html) : openModal(html));
+
 export async function handleClick(act, el) {
   const state = getState(); const id = el.dataset.id;
   switch (act) {
@@ -92,7 +99,7 @@ export async function handleClick(act, el) {
       const found = findItem(state, id);
       if (!found) { toast('Oggetto non più disponibile.'); break; }
       if (found.item.isNew) mutate(() => { found.item.isNew = false; });
-      openModal(itemModalHtml(getState(), found.item, found.where)); break;
+      showModal(itemModalHtml(getState(), found.item, found.where)); break;
     }
     case 'equip': {
       let name = '';
@@ -115,9 +122,9 @@ export async function handleClick(act, el) {
     case 'sell': {
       const f = findItem(state, id); if (!f || f.where !== 'bag' || f.item.locked) break;
       const value = sellValue(f.item);
-      if (RARITY_MAP[f.item.rarity].index >= 3) {
+      if (RARITY_MAP[f.item.rarity].index >= 3 || f.item.plus) {
         const ok = await confirmDialog({ title: 'Vendere questo oggetto?',
-          text: `${f.item.name} (${RARITY_MAP[f.item.rarity].name}) verrà venduto per ${fmtNum(value)} oro.`, confirmLabel: 'Vendi', danger: true });
+          text: `${f.item.name} (${RARITY_MAP[f.item.rarity].name}${f.item.plus ? `, +${f.item.plus}` : ''}) verrà venduto per ${fmtNum(value)} oro.`, confirmLabel: 'Vendi', danger: true });
         if (!ok) break;
       }
       mutate((s) => { const idx = s.bag.findIndex((i) => i.id === id); if (idx < 0) return; s.bag.splice(idx, 1); s.player.gold += value; });
@@ -131,18 +138,82 @@ export async function handleClick(act, el) {
       mutate((s) => { s.bag = s.bag.filter((i) => !ids.has(i.id)); s.player.gold += total; });
       closeAllModals(); toast(`${list.length} oggetti venduti per ${fmtNum(total)} oro`, 'good'); break;
     }
-    // ---------- missioni ----------
+    // ---------- missioni e scontri ----------
     case 'zone': ui.zone = Number(el.dataset.zone); render(); break;
+    case 'posture': if (POSTURES[id]) { mutate((s) => { s.settings.posture = id; }); } break;
     case 'start': {
       const slot = mutate((s) => startMission(s, Number(el.dataset.zone), el.dataset.type));
       if (slot) toast(`${ZONE_MAP[slot.zone].name}: missione avviata`, 'good'); else toast('Impossibile avviare la missione.', 'bad'); break;
     }
-    case 'claim': { const res = mutate((s) => claimMission(s, id, Date.now(), session.start)); if (res) openModal(claimResultHtml(res)); break; }
+    case 'claim': {
+      const res = mutate((s) => claimMission(s, id, Date.now(), session.start));
+      if (!res) break;
+      lastFight = res.fight;
+      if (res.cycles === 1 && res.fight) await playBattle(res.fight);   // un solo ciclo: guardi subito lo scontro
+      openModal(claimResultHtml(res)); break;
+    }
+    case 'replay-last': if (lastFight) await playBattle(lastFight); break;
+    case 'boss-fight': {
+      const res = mutate((s) => fightBoss(s, Number(el.dataset.zone)));
+      if (res.error) { toast(res.error, 'bad'); break; }
+      lastFight = res.fight; await playBattle(res.fight); openModal(bossResultHtml(res)); break;
+    }
     case 'cancel': {
       const ok = await confirmDialog({ title: 'Annullare la missione?', text: 'Perderai i progressi e le ricompense di questa missione.', confirmLabel: 'Annulla missione', danger: true });
       if (ok) mutate((s) => cancelMission(s, id)); break;
     }
-    case 'finish-all': mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); }); toast('Missioni completate!', 'good'); break;
+    case 'finish-all': mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); if (s.forge.job) s.forge.job.start = Date.now() - s.forge.job.dur; }); toast('Missioni e forgia completate!', 'good'); break;
+    // ---------- forgia ----------
+    case 'craft-zone': ui.craft.zone = Number(el.dataset.zone); render(); break;
+    case 'craft-slot': ui.craft.slot = el.dataset.slot; render(); break;
+    case 'craft-start': {
+      const r = mutate((s) => F.startCraft(s, ui.craft.slot, ui.craft.zone));
+      if (r.error) toast(r.error, 'bad'); else toast('La forgia è al lavoro…', 'good'); break;
+    }
+    case 'forge-collect': {
+      const r = mutate((s) => F.collectCraft(s));
+      if (r.error) { toast(r.error, 'bad'); break; }
+      toast('Oggetto forgiato!', 'good'); showModal(itemModalHtml(getState(), r.item, 'bag')); break;
+    }
+    case 'forge-item': showModal(forgeItemModalHtml(state, id)); break;
+    case 'forge-upgrade': {
+      const f = F.findAny(state, id); const before = f ? f.item.plus || 0 : 0;
+      const r = mutate((s) => F.tryUpgrade(s, id));
+      const msg = r.error ? `✘ ${r.error}` : r.success ? `✔ Potenziato a +${r.plus}!` : `✘ Potenziamento fallito${r.plus < before ? `: scende a +${r.plus}` : ''}`;
+      toast(msg, r.success ? 'good' : 'bad'); replaceModal(forgeItemModalHtml(getState(), id, msg)); break;
+    }
+    case 'forge-reroll': {
+      const r = mutate((s) => F.rerollAffix(s, id, Number(el.dataset.i)));
+      const msg = r.error ? `✘ ${r.error}` : '✔ Affisso riforgiato!';
+      toast(msg, r.error ? 'bad' : 'good'); replaceModal(forgeItemModalHtml(getState(), id, msg)); break;
+    }
+    case 'fuse-slot': ui.fuse = { slot: el.dataset.slot, sel: [] }; render(); break;
+    case 'fuse-toggle': {
+      const sel = ui.fuse.sel; const i = sel.indexOf(id);
+      if (i >= 0) sel.splice(i, 1); else if (sel.length < 3) sel.push(id); else toast('Hai già scelto 3 oggetti.');
+      render(); break;
+    }
+    case 'fuse-go': {
+      const ids = [...ui.fuse.sel]; const r = mutate((s) => F.fuse(s, ids));
+      ui.fuse.sel = [];
+      if (r.error) { toast(r.error, 'bad'); render(); break; }
+      toast('Fusione riuscita: nasce un oggetto ibrido!', 'good'); openModal(itemModalHtml(getState(), r.item, 'bag')); break;
+    }
+    case 'dismantle-bulk': {
+      const list = dismantleList(state, Number(el.dataset.max)); if (!list.length) break;
+      const ids = list.map((i) => i.id); const r = mutate((s) => F.dismantle(s, ids));
+      ui.fuse.sel = ui.fuse.sel.filter((x) => getState().bag.some((b) => b.id === x));
+      toast(`${r.count} oggetti smantellati`, 'good'); break;
+    }
+    case 'dismantle-one': {
+      const f = F.findAny(state, id); if (!f || f.where !== 'bag' || f.item.locked) break;
+      if (RARITY_MAP[f.item.rarity].index >= 3 || f.item.plus) {
+        const ok = await confirmDialog({ title: 'Smantellare questo oggetto?', text: `${f.item.name} verrà distrutto per ottenere materiali.`, confirmLabel: 'Smantella', danger: true });
+        if (!ok) break;
+      }
+      const r = mutate((s) => F.dismantle(s, [id])); ui.fuse.sel = ui.fuse.sel.filter((x) => x !== id);
+      closeAllModals(); toast(r.count ? 'Smantellato: materiali ottenuti' : 'Impossibile smantellare', r.count ? 'good' : 'bad'); break;
+    }
     // ---------- altro ----------
     case 'export': {
       const blob = new Blob([exportSave(state)], { type: 'application/json' }); const a = document.createElement('a');
@@ -168,7 +239,7 @@ export function handleChange(kind, el) {
     case 'timescale': {
       const next = Number(el.value) || 1;
       mutate((s) => { const prev = s.settings.timeScale || 1; rescaleMissions(s, prev, next); s.settings.timeScale = next; });
-      toast(next === 1 ? 'Velocità normale' : `Velocità ×${next}: vale anche per le missioni in corso`, 'good'); break;
+      toast(next === 1 ? 'Velocità normale' : `Velocità ×${next}: vale anche per missioni, forgia e boss in corso`, 'good'); break;
     }
     case 'create-title': ui.create.title = el.value; render(); break;
     case 'create-name': render(); break;

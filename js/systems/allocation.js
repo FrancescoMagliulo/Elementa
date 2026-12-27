@@ -14,7 +14,6 @@ export function isCapped(state, stat, alloc) {
   return cap != null && computeStats(state, state.equipped, alloc).stats[stat] >= cap - 1e-9;
 }
 export const focusOf = (player) => SUBCLASSES[player.subclass].focus;
-// Distribuisce "count" punti seguendo il consiglio della sottoclasse (metodo d'Hondt), saltando le statistiche già al massimo
 export function suggestDistribution(state, count, draft) {
   const p = state.player; const weights = focusOf(p); const out = { ...emptyAlloc(), ...draft };
   for (let i = 0; i < count; i++) {

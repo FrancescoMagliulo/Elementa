@@ -5,9 +5,10 @@ import { AFFIX_DEFS } from '../data/items.js';
 import { STAT_INFO } from '../data/stats.js';
 import { MAX_TIME_REDUCTION, BASE_OFFLINE_CAP_H } from '../data/missions.js';
 export const ATTUNEMENT_BONUS = 0.10; // oggetti dell'elemento del personaggio: +10% stat
+export const PLUS_BONUS = 0.08;       // ogni livello di potenziamento (+1...+10): +8% alle statistiche base dell'oggetto
 const emptyMods = () => ({ pctVIT: 0, pctATK: 0, pctDEF: 0, pctVEL: 0, flatCRT: 0, flatCRD: 0, flatSCH: 0, flatFOR: 0,
   timeRed: 0, goldPct: 0, xpPct: 0, matPct: 0, offlinePct: 0, offlineCapBonusH: 0, extraRolls: 0, extraRollChance: 0,
-  dmgRed: 0, healPct: 0, aoePct: 0, slowChance: 0, elemDmg: { aria: 0, terra: 0, acqua: 0 } });
+  dmgRed: 0, healPct: 0, aoePct: 0, slowChance: 0, craftRed: 0, elemDmg: { aria: 0, terra: 0, acqua: 0 } });
 const addMods = (t, src) => { for (const [k, v] of Object.entries(src)) t[k] = (t[k] || 0) + v; };
 export function collectMods(state, equipped = state.equipped) {
   const p = state.player; const mods = emptyMods(); const el = ELEMENTS[p.element];
@@ -24,14 +25,15 @@ export function collectMods(state, equipped = state.equipped) {
   return mods;
 }
 export const offlineCapMs = (mods) => (BASE_OFFLINE_CAP_H + mods.offlineCapBonusH) * 3600 * 1000;
+export const isAttuned = (item, element) => !!item && ((item.element && item.element === element) || (item.hybrid && item.hybrid.includes(element)));
 // alloc = punti statistica (se omesso usa quelli del giocatore; serve per le anteprime)
 export function computeStats(state, equipped = state.equipped, alloc = null) {
   const p = state.player; const L = p.level; const pts = alloc || p.alloc || {}; const mods = collectMods(state, equipped);
   const flat = { VIT: 0, ATK: 0, DEF: 0, VEL: 0, CRT: 0, CRD: 0, SCH: 0, FOR: 0 };
   for (const item of Object.values(equipped)) {
     if (!item) continue;
-    const att = item.element && item.element === p.element ? 1 + ATTUNEMENT_BONUS : 1;
-    for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * att;
+    const mul = (isAttuned(item, p.element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0));
+    for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * mul;
   }
   for (const k of Object.keys(STAT_INFO)) flat[k] += (pts[k] || 0) * STAT_INFO[k].perPoint;
   const stats = {
@@ -56,6 +58,7 @@ export function describeMods(mods) {
   add(mods.offlineCapBonusH, (v) => `Limite offline +${v}h`); add(mods.extraRolls, (v) => `+${v} tiro di loot a missione`);
   add(mods.extraRollChance, (v) => `${v}% di un tiro di loot extra`); add(mods.dmgRed, (v) => `Danni subiti -${v}%`);
   add(mods.healPct, (v) => `Cure ricevute +${v}%`); add(mods.aoePct, (v) => `Danno ad area +${v}%`); add(mods.slowChance, (v) => `${v}% di rallentare`);
+  add(mods.craftRed, (v) => `Costi di forgia -${v}%`);
   for (const [el, v] of Object.entries(mods.elemDmg)) add(v, (x) => AFFIX_DEFS.elemDmg.text(x, el));
   return out;
 }

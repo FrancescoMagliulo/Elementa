@@ -8,13 +8,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Elementa">
-  <meta name="description" content="Elementa: idle RPG dark fantasy con missioni a timer, loot e gilde.">
+  <meta name="description" content="Elementa: idle RPG dark fantasy con missioni a timer, scontri, loot e gilde.">
   <title>Elementa</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/battle.css">
   <link rel="stylesheet" href="css/animations.css">
 </head>
 <body data-mode="game">
@@ -59,6 +60,26 @@
   "assets/characters/terra_f_face.webp",
   "assets/characters/terra_m.webp",
   "assets/characters/terra_m_face.webp",
+  "assets/enemies/z1_1.webp",
+  "assets/enemies/z1_2.webp",
+  "assets/enemies/z1_3.webp",
+  "assets/enemies/z1_b.webp",
+  "assets/enemies/z2_1.webp",
+  "assets/enemies/z2_2.webp",
+  "assets/enemies/z2_3.webp",
+  "assets/enemies/z2_b.webp",
+  "assets/enemies/z3_1.webp",
+  "assets/enemies/z3_2.webp",
+  "assets/enemies/z3_3.webp",
+  "assets/enemies/z3_b.webp",
+  "assets/enemies/z4_1.webp",
+  "assets/enemies/z4_2.webp",
+  "assets/enemies/z4_3.webp",
+  "assets/enemies/z4_b.webp",
+  "assets/enemies/z5_1.webp",
+  "assets/enemies/z5_2.webp",
+  "assets/enemies/z5_3.webp",
+  "assets/enemies/z5_b.webp",
   "assets/icons/apple-touch-icon.png",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
@@ -103,7 +124,14 @@
   "assets/items/stivali_2.webp",
   "assets/items/stivali_3.webp",
   "assets/items/stivali_4.webp",
+  "assets/materials/cenere.webp",
+  "assets/materials/cristalli.webp",
+  "assets/materials/incudine.webp",
+  "assets/materials/muschio.webp",
+  "assets/materials/perle.webp",
+  "assets/materials/polvere.webp",
   "css/animations.css",
+  "css/battle.css",
   "css/components.css",
   "css/theme.css",
   "js/core/events.js",
@@ -115,17 +143,21 @@
   "js/data/appearance.js",
   "js/data/classes.js",
   "js/data/elements.js",
+  "js/data/enemies.js",
   "js/data/items.js",
   "js/data/missions.js",
   "js/data/stats.js",
   "js/main.js",
   "js/systems/allocation.js",
+  "js/systems/combat.js",
+  "js/systems/forge.js",
   "js/systems/loot.js",
   "js/systems/missions.js",
   "js/systems/progression.js",
   "js/systems/stats.js",
   "js/ui/actions.js",
   "js/ui/app.js",
+  "js/ui/battle.js",
   "js/ui/components.js",
   "js/ui/dom.js",
   "js/ui/icons.js",
@@ -133,6 +165,7 @@
   "js/ui/pwa.js",
   "js/ui/screens/create.js",
   "js/ui/screens/customize.js",
+  "js/ui/screens/forge.js",
   "js/ui/screens/hero.js",
   "js/ui/screens/inventory.js",
   "js/ui/screens/missions.js",

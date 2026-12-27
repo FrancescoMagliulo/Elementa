@@ -9,3 +9,4 @@ export function itemImage(item) {
   if (idx < 0) for (const [o, n] of Object.entries(ALIAS[item.slot] || {})) if (item.name.startsWith(o)) idx = slot.names.indexOf(n);
   return idx < 0 ? null : `assets/items/${item.slot}_${idx + 1}.webp`;
 }
+export const materialImage = (id) => `assets/materials/${id}.webp`;

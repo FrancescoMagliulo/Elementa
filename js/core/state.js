@@ -24,7 +24,8 @@ export function createCharacter({ name, element, subclass, look, aura = 'element
     v: SAVE_VERSION, createdAt: Date.now(),
     player: { name, element, subclass, look: look || `${element}_m`, aura, title, level: 1, xp: 0, gold: 50,
       materials: {}, alloc: emptyAlloc(), respecFree: true },
-    equipped, bag: [], missions: [], stats: { missionsDone: 0 }, settings: defaultSettings(),
+    equipped, bag: [], missions: [], stats: { missionsDone: 0, wins: 0, losses: 0 }, settings: defaultSettings(),
+    forge: { job: null }, bossCd: {}, bossKills: {},
   };
   saveNow(); emit('change');
 }

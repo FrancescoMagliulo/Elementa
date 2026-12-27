@@ -4,7 +4,7 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 const stack = [];
 function paint(animate) {
   const root = document.getElementById('modal');
-  if (!stack.length) { root.hidden = true; root.innerHTML = ''; document.body.classList.remove('modal-open'); return; }
+  if (!stack.length) { root.hidden = true; root.innerHTML = ''; if (!document.getElementById('battle')) document.body.classList.remove('modal-open'); return; }
   root.innerHTML = `<div class="modal-backdrop ${animate ? '' : 'no-anim'}">
     <div class="modal-sheet" role="dialog" aria-modal="true">
       <button class="modal-x" type="button" data-act="close-modal" aria-label="Chiudi">${icon('close')}</button>
@@ -21,6 +21,7 @@ export function replaceModal(html) {
 }
 export function closeModal() { stack.pop(); paint(false); }
 export function closeAllModals() { stack.length = 0; paint(false); }
+export const modalDepth = () => stack.length;
 export function toast(message, kind = 'info') {
   const el = document.createElement('div'); el.className = `toast ${kind}`; el.textContent = message;
   document.getElementById('toasts').appendChild(el);

@@ -20,6 +20,12 @@ function pickRarity(luck, minRarity) {
   if (idx < minIdx) idx = minIdx;
   return RARITIES[idx];
 }
+export const affixTier = (ilvl) => 0.6 + 0.8 * Math.min(1, ilvl / 50);
+export function makeAffix(key, ilvl) {
+  const def = AFFIX_DEFS[key]; const a = { key, value: round1(randRange(def.lo, def.hi) * affixTier(ilvl)) };
+  if (key === 'elemDmg') a.element = pick(ELEMENT_IDS);
+  return a;
+}
 export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, rarityId = null } = {}) {
   const rarity = rarityId ? RARITY_MAP[rarityId] : pickRarity(luck, minRarity);
   const slot = slotId ? SLOTS.find((s) => s.id === slotId) : pickWeighted(SLOTS, (s) => s.weight);
@@ -31,17 +37,12 @@ export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, 
     const value = base * growth * rarity.mult * randRange(0.92, 1.08);
     stats[stat] = isPct ? round1(value) : Math.max(1, Math.round(value));
   }
-  const tier = 0.6 + 0.8 * Math.min(1, ilvl / 50);
-  const affixes = sample(Object.keys(AFFIX_DEFS), rarity.affixes).map((key) => {
-    const def = AFFIX_DEFS[key]; const a = { key, value: round1(randRange(def.lo, def.hi) * tier) };
-    if (key === 'elemDmg') a.element = pick(ELEMENT_IDS);
-    return a;
-  });
+  const affixes = sample(Object.keys(AFFIX_DEFS), rarity.affixes).map((key) => makeAffix(key, ilvl));
   if (rarity.unique) { const u = pick(UNIQUE_EFFECTS); affixes.push({ key: u.key, value: u.value, unique: true, name: u.name, text: u.text }); }
   const baseName = pick(slot.names);
   const epithet = rarity.index >= 3 ? pick(EPITHETS_EPIC) : pick(EPITHETS);
   return { id: uid(), slot: slot.id, name: rarity.id === 'comune' ? baseName : `${baseName} ${epithet}`,
-    rarity: rarity.id, ilvl, element, stats, affixes, locked: false, isNew: true };
+    rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true };
 }
 export function rollLoot({ zone, type, mods, luck, extraRolls = 0 }) {
   let rolls = type.rolls + mods.extraRolls + extraRolls;
