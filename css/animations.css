@@ -1,48 +1,10 @@
-/* ---------- Scintille di sfondo ---------- */
-#embers span {
-  position: absolute; bottom: -12px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, #ffe3a0, #ff8a3d 60%, transparent 72%);
-  animation: rise linear infinite;
-}
-@keyframes rise {
-  0%   { transform: translate(0, 0) scale(1); opacity: 0; }
-  10%  { opacity: .75; }
-  70%  { opacity: .35; }
-  100% { transform: translate(28px, -105vh) scale(.4); opacity: 0; }
-}
-
-/* ---------- Rarità ---------- */
-.glow { animation: pulse 2.6s ease-in-out infinite; }
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 6px -2px var(--rc); }
-  50%      { box-shadow: 0 0 18px 0 var(--rc); }
-}
-.tile.glow::after, .doll-slot.glow::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .2) 50%, transparent 62%);
-  background-size: 260% 100%; animation: sweep 3.4s ease-in-out infinite;
-}
-.r-leggendario.tile.glow::after, .r-mitico.tile.glow::after { animation-duration: 2.2s; }
-@keyframes sweep { 0% { background-position: 160% 0; } 60%, 100% { background-position: -60% 0; } }
-
-/* ---------- Personaggio ---------- */
-.doll-char { animation: aura 4s ease-in-out infinite; }
-@keyframes aura {
-  0%, 100% { box-shadow: 0 0 26px -8px var(--aura), inset 0 0 40px -10px #000; }
-  50%      { box-shadow: 0 0 44px -4px var(--aura), inset 0 0 40px -10px #000; }
-}
-
-/* ---------- Bottino ---------- */
-.loot-in { opacity: 0; animation: reveal .45s cubic-bezier(.2, .9, .3, 1.2) forwards; }
-@keyframes reveal {
-  0%   { opacity: 0; transform: scale(.4) translateY(14px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-.slot.ready .time { animation: blink 1.6s ease-in-out infinite; }
-@keyframes blink { 50% { opacity: .55; } }
-
-/* ---------- Generiche ---------- */
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes toastIn { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes shine { to { background-position: -200% 0; } }
+#embers span{position:absolute;bottom:-12px;border-radius:50%;opacity:0;background:radial-gradient(circle,#ffe3a0,#ff8a3d 60%,transparent 72%);animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:.75}70%{opacity:.35}100%{transform:translate(28px,-105vh) scale(.4);opacity:0}}
+.glow{animation:pulse 2.6s ease-in-out infinite} @keyframes pulse{0%,100%{box-shadow:0 0 6px -2px var(--rc)}50%{box-shadow:0 0 18px 0 var(--rc)}}
+.tile.glow::after,.doll-slot.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.2) 50%,transparent 62%);background-size:260% 100%;animation:sweep 3.4s ease-in-out infinite}
+.r-leggendario.tile.glow::after,.r-mitico.tile.glow::after{animation-duration:2.2s} @keyframes sweep{0%{background-position:160% 0}60%,100%{background-position:-60% 0}}
+.doll-char{animation:aura 4s ease-in-out infinite} @keyframes aura{0%,100%{box-shadow:0 0 26px -8px var(--aura),inset 0 0 40px -10px #000}50%{box-shadow:0 0 44px -4px var(--aura),inset 0 0 40px -10px #000}}
+.loot-in{opacity:0;animation:reveal .45s cubic-bezier(.2,.9,.3,1.2) forwards} @keyframes reveal{0%{opacity:0;transform:scale(.4) translateY(14px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.slot.ready .time{animation:blink 1.6s ease-in-out infinite} @keyframes blink{50%{opacity:.55}}
+@keyframes fade{from{opacity:0}to{opacity:1}} @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastIn{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}} @keyframes shine{to{background-position:-200% 0}}

@@ -1,63 +1,42 @@
-// Sottoclassi: 3 per elemento. "mods" sono i bonus passivi già attivi.
+// Sottoclassi: 3 per elemento.
+// mods  = bonus passivi già attivi.
+// focus = statistiche consigliate (peso più alto = più importante) per distribuire i punti.
 export const SUBCLASSES = {
-  // ---------- ARIA ----------
-  tempesta: {
-    id: 'tempesta', element: 'aria', name: 'Tempesta', role: 'Danno a raffica',
-    passive: 'I colpi critici fanno il 15% di danno in più.',
-    mods: { flatCRD: 15 },
+  tempesta: { id: 'tempesta', element: 'aria', name: 'Tempesta', role: 'Danno a raffica',
+    passive: 'I colpi critici fanno il 15% di danno in più.', mods: { flatCRD: 15 },
     ability: { name: 'Fulmine a Catena', text: 'Colpisce 3 bersagli, ciascuno al 70% del danno.' },
-  },
-  falco: {
-    id: 'falco', element: 'aria', name: 'Falco', role: 'Schivata e velocità',
-    passive: 'Schivata +10%.',
-    mods: { flatSCH: 10 },
+    focus: { ATK: 3, CRT: 3, CRD: 3, VEL: 1 }, build: 'Danno puro: punta su Critico, Danno critico e Attacco.' },
+  falco: { id: 'falco', element: 'aria', name: 'Falco', role: 'Schivata e velocità',
+    passive: 'Schivata +10%.', mods: { flatSCH: 10 },
     ability: { name: 'Picchiata', text: 'Ignora il 30% della Difesa; doppio colpo se il bersaglio ha meno del 30% di Vita.' },
-  },
-  cantore: {
-    id: 'cantore', element: 'aria', name: 'Cantore del Vento', role: 'Buff e supporto',
-    passive: 'Velocità +5%.',
-    mods: { pctVEL: 5 },
+    focus: { VEL: 3, SCH: 3, CRT: 2, ATK: 2 }, build: 'Colpisci per primo e fatti mancare: Velocità e Schivata, con un po’ di Critico.' },
+  cantore: { id: 'cantore', element: 'aria', name: 'Cantore del Vento', role: 'Buff e supporto',
+    passive: 'Velocità +5%.', mods: { pctVEL: 5 },
     ability: { name: 'Canto di Gale', text: '+20% Velocità e +10% Critico agli alleati per 3 turni.' },
-  },
-  // ---------- TERRA ----------
-  guardiano: {
-    id: 'guardiano', element: 'terra', name: 'Guardiano', role: 'Tank',
-    passive: 'Danni subiti -10%.',
-    mods: { dmgRed: 10 },
+    focus: { VEL: 3, FOR: 2, VIT: 2, SCH: 1 }, build: 'Supporto veloce: Velocità per agire spesso, Vita per reggere e un pizzico di Fortuna.' },
+  guardiano: { id: 'guardiano', element: 'terra', name: 'Guardiano', role: 'Tank',
+    passive: 'Danni subiti -10%.', mods: { dmgRed: 10 },
     ability: { name: 'Muro di Pietra', text: 'Scudo pari al 25% della Vita massima per 3 turni, provoca i nemici.' },
-  },
-  minatore: {
-    id: 'minatore', element: 'terra', name: 'Minatore', role: 'Materiali e crafting',
-    passive: '+15% materiali dalle missioni.',
-    mods: { matPct: 15 },
+    focus: { VIT: 4, DEF: 4, ATK: 1 }, build: 'Muro vivente: Vita e Difesa prima di tutto.' },
+  minatore: { id: 'minatore', element: 'terra', name: 'Minatore', role: 'Materiali e crafting',
+    passive: '+15% materiali dalle missioni.', mods: { matPct: 15 },
     ability: { name: 'Colpo Sismico', text: 'Danno e 20% di probabilità di stordire per 1 turno.' },
-  },
-  druido: {
-    id: 'druido', element: 'terra', name: 'Druido', role: 'Rigenerazione',
-    passive: 'Cure ricevute +10%.',
-    mods: { healPct: 10 },
+    focus: { FOR: 3, ATK: 2, VIT: 2, DEF: 2 }, build: 'Cacciatore di tesori: la Fortuna fa cadere oggetti rari, il resto ti tiene in piedi.' },
+  druido: { id: 'druido', element: 'terra', name: 'Druido', role: 'Rigenerazione',
+    passive: 'Cure ricevute +10%.', mods: { healPct: 10 },
     ability: { name: 'Radici Vive', text: 'Cura il 12% della Vita massima a un alleato per 3 turni.' },
-  },
-  // ---------- ACQUA ----------
-  maremoto: {
-    id: 'maremoto', element: 'acqua', name: 'Maremoto', role: 'Danno ad area',
-    passive: 'Danno ad area +10%.',
-    mods: { aoePct: 10 },
+    focus: { VIT: 4, DEF: 2, VEL: 1, FOR: 1 }, build: 'Resistenza e cura: tanta Vita per reggere a lungo.' },
+  maremoto: { id: 'maremoto', element: 'acqua', name: 'Maremoto', role: 'Danno ad area',
+    passive: 'Danno ad area +10%.', mods: { aoePct: 10 },
     ability: { name: 'Onda Anomala', text: 'Danno al 60% a tutti i nemici.' },
-  },
-  gelo: {
-    id: 'gelo', element: 'acqua', name: 'Gelo', role: 'Controllo',
-    passive: 'I colpi hanno il 10% di probabilità di rallentare.',
-    mods: { slowChance: 10 },
+    focus: { ATK: 3, CRD: 2, CRT: 2, VIT: 1 }, build: 'Danno ad area: Attacco e colpi critici.' },
+  gelo: { id: 'gelo', element: 'acqua', name: 'Gelo', role: 'Controllo',
+    passive: 'I colpi hanno il 10% di probabilità di rallentare.', mods: { slowChance: 10 },
     ability: { name: 'Prigione di Ghiaccio', text: 'Congela un bersaglio per 1 turno (rallenta i boss del 30%).' },
-  },
-  sorgente: {
-    id: 'sorgente', element: 'acqua', name: 'Sorgente', role: 'Cura e bonus offline',
-    passive: 'Ricompense offline +10%.',
-    mods: { offlinePct: 10 },
+    focus: { VEL: 2, SCH: 2, ATK: 2, VIT: 2 }, build: 'Controllo: Velocità per rallentare per primo, Schivata per non farti toccare.' },
+  sorgente: { id: 'sorgente', element: 'acqua', name: 'Sorgente', role: 'Cura e bonus offline',
+    passive: 'Ricompense offline +10%.', mods: { offlinePct: 10 },
     ability: { name: 'Fonte Vitale', text: 'Cura tutti gli alleati del 10% della Vita massima.' },
-  },
+    focus: { VIT: 3, SCH: 2, FOR: 2, DEF: 1 }, build: 'Cura e resistenza: Vita, Schivata e un po’ di Fortuna.' },
 };
-
-export const subclassesOf = (elementId) =>
-  Object.values(SUBCLASSES).filter((s) => s.element === elementId);
+export const subclassesOf = (elementId) => Object.values(SUBCLASSES).filter((s) => s.element === elementId);

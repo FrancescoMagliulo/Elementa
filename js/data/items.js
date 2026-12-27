@@ -1,81 +1,46 @@
 // Dati dell'equipaggiamento: slot, rarità, affissi, nomi.
-export const STAT_LABEL = {
-  VIT: 'Vita', ATK: 'Attacco', DEF: 'Difesa', VEL: 'Velocità',
-  CRT: 'Critico', CRD: 'Danno critico', SCH: 'Schivata', FOR: 'Fortuna',
-};
+// ATTENZIONE: l'ordine dei nomi in "names" corrisponde alle immagini assets/items/<slot>_<numero>.webp
+export const STAT_LABEL = { VIT: 'Vita', ATK: 'Attacco', DEF: 'Difesa', VEL: 'Velocità', CRT: 'Critico', CRD: 'Danno critico', SCH: 'Schivata', FOR: 'Fortuna' };
 export const STAT_ORDER = ['VIT', 'ATK', 'DEF', 'VEL', 'CRT', 'CRD', 'SCH', 'FOR'];
-
-// Statistiche "percentuali" crescono più piano con il livello oggetto
 export const PCT_STAT_KEYS = ['CRT', 'CRD', 'SCH', 'FOR'];
-
 export const INVENTORY_CAP = 40;
-
-// I nomi delle armi corrispondono ai disegni in ui/itemart.js
 export const SLOTS = [
-  { id: 'arma', name: 'Arma', weight: 1, base: { ATK: 8, CRT: 1.5, CRD: 4 },
-    names: ['Spada', 'Ascia', 'Falcione', 'Martello da Guerra', 'Bastone', 'Pugnale', 'Lancia', 'Arco'] },
-  { id: 'elmo', name: 'Elmo', weight: 1, base: { VIT: 20, DEF: 3 },
-    names: ['Elmo', 'Cappuccio', 'Corona', 'Celata', 'Maschera'] },
-  { id: 'armatura', name: 'Armatura', weight: 1, base: { VIT: 30, DEF: 4 },
-    names: ['Armatura', 'Corazza', 'Veste', 'Cotta', 'Manto'] },
-  { id: 'guanti', name: 'Guanti', weight: 1, base: { ATK: 4, CRT: 1.5, VEL: 2 },
-    names: ['Guanti', 'Manopole', 'Bracciali', 'Guanti d’Arme'] },
-  { id: 'stivali', name: 'Stivali', weight: 1, base: { VEL: 3, SCH: 1.5, VIT: 10 },
-    names: ['Stivali', 'Schinieri', 'Calzari', 'Sandali'] },
-  { id: 'amuleto', name: 'Amuleto', weight: 1, base: { FOR: 3, CRD: 4, VIT: 10 },
-    names: ['Amuleto', 'Talismano', 'Ciondolo', 'Medaglione'] },
-  { id: 'anello', name: 'Anello', weight: 1, base: { ATK: 4, CRT: 1.5, FOR: 2 },
-    names: ['Anello', 'Sigillo', 'Fascia', 'Anello-Runa'] },
-  { id: 'reliquia', name: 'Reliquia', weight: 0.5, base: { VIT: 15, ATK: 3 },
-    names: ['Reliquia', 'Idolo', 'Sfera', 'Frammento', 'Totem'] },
+  { id: 'arma', name: 'Arma', weight: 1, base: { ATK: 8, CRT: 1.5, CRD: 4 }, names: ['Spada', 'Ascia', 'Falcione', 'Martello da Guerra', 'Bastone', 'Pugnale', 'Lancia', 'Arco'] },
+  { id: 'elmo', name: 'Elmo', weight: 1, base: { VIT: 20, DEF: 3 }, names: ['Elmo', 'Cappuccio', 'Corona', 'Celata', 'Maschera'] },
+  { id: 'armatura', name: 'Armatura', weight: 1, base: { VIT: 30, DEF: 4 }, names: ['Armatura', 'Corazza', 'Veste', 'Cotta', 'Manto'] },
+  { id: 'guanti', name: 'Guanti', weight: 1, base: { ATK: 4, CRT: 1.5, VEL: 2 }, names: ['Guanti', 'Manopole', 'Bracciali', 'Guanti d’Arme'] },
+  { id: 'stivali', name: 'Stivali', weight: 1, base: { VEL: 3, SCH: 1.5, VIT: 10 }, names: ['Stivali', 'Schinieri', 'Calzari', 'Sandali'] },
+  { id: 'amuleto', name: 'Amuleto', weight: 1, base: { FOR: 3, CRD: 4, VIT: 10 }, names: ['Amuleto', 'Talismano', 'Ciondolo', 'Medaglione'] },
+  { id: 'anello', name: 'Anello', weight: 1, base: { ATK: 4, CRT: 1.5, FOR: 2 }, names: ['Anello', 'Sigillo', 'Fascia', 'Anello-Runa'] },
+  { id: 'reliquia', name: 'Reliquia', weight: 0.5, base: { VIT: 15, ATK: 3 }, names: ['Reliquia', 'Idolo', 'Sfera', 'Frammento', 'Totem', 'Calice'] },
 ];
 export const SLOT_MAP = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
-
 export const RARITIES = [
-  { id: 'comune',      name: 'Comune',      color: '#9aa0a6', mult: 1.0,  affixes: 0, weight: 60,  unique: false },
-  { id: 'non_comune',  name: 'Non comune',  color: '#4ade80', mult: 1.15, affixes: 1, weight: 25,  unique: false },
-  { id: 'raro',        name: 'Raro',        color: '#4aa3ff', mult: 1.35, affixes: 2, weight: 10,  unique: false },
-  { id: 'epico',       name: 'Epico',       color: '#b45cff', mult: 1.6,  affixes: 3, weight: 4,   unique: false },
-  { id: 'leggendario', name: 'Leggendario', color: '#ffb020', mult: 2.0,  affixes: 4, weight: 0.9, unique: true },
-  // Il Mitico non cade dalle missioni normali: arriverà dai boss e dalle stagioni
-  { id: 'mitico',      name: 'Mitico',      color: '#ff3b4d', mult: 2.5,  affixes: 4, weight: 0,   unique: true },
+  { id: 'comune', name: 'Comune', color: '#9aa0a6', mult: 1.0, affixes: 0, weight: 60, unique: false },
+  { id: 'non_comune', name: 'Non comune', color: '#4ade80', mult: 1.15, affixes: 1, weight: 25, unique: false },
+  { id: 'raro', name: 'Raro', color: '#4aa3ff', mult: 1.35, affixes: 2, weight: 10, unique: false },
+  { id: 'epico', name: 'Epico', color: '#b45cff', mult: 1.6, affixes: 3, weight: 4, unique: false },
+  { id: 'leggendario', name: 'Leggendario', color: '#ffb020', mult: 2.0, affixes: 4, weight: 0.9, unique: true },
+  { id: 'mitico', name: 'Mitico', color: '#ff3b4d', mult: 2.5, affixes: 4, weight: 0, unique: true }, // solo boss/stagioni (in futuro)
 ];
 RARITIES.forEach((r, i) => { r.index = i; });
 export const RARITY_MAP = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
-
-// Affissi normali. "key" è la chiave del bonus usata in systems/stats.js
 export const AFFIX_DEFS = {
-  pctATK:   { lo: 3, hi: 8,  text: (v) => `+${v}% Attacco` },
-  pctVIT:   { lo: 3, hi: 8,  text: (v) => `+${v}% Vita` },
-  pctDEF:   { lo: 3, hi: 8,  text: (v) => `+${v}% Difesa` },
-  pctVEL:   { lo: 2, hi: 5,  text: (v) => `+${v}% Velocità` },
-  flatCRT:  { lo: 1, hi: 3,  text: (v) => `+${v}% Critico` },
-  flatCRD:  { lo: 4, hi: 10, text: (v) => `+${v}% Danno critico` },
-  flatSCH:  { lo: 1, hi: 3,  text: (v) => `+${v}% Schivata` },
-  flatFOR:  { lo: 2, hi: 6,  text: (v) => `+${v} Fortuna` },
-  timeRed:  { lo: 1, hi: 3,  text: (v) => `-${v}% tempo missioni` },
-  goldPct:  { lo: 3, hi: 10, text: (v) => `+${v}% oro` },
-  xpPct:    { lo: 3, hi: 10, text: (v) => `+${v}% esperienza` },
-  matPct:   { lo: 3, hi: 10, text: (v) => `+${v}% materiali` },
-  elemDmg:  { lo: 3, hi: 8,  text: (v, el) => `+${v}% danno ${el}` },
+  pctATK: { lo: 3, hi: 8, text: (v) => `+${v}% Attacco` }, pctVIT: { lo: 3, hi: 8, text: (v) => `+${v}% Vita` },
+  pctDEF: { lo: 3, hi: 8, text: (v) => `+${v}% Difesa` }, pctVEL: { lo: 2, hi: 5, text: (v) => `+${v}% Velocità` },
+  flatCRT: { lo: 1, hi: 3, text: (v) => `+${v}% Critico` }, flatCRD: { lo: 4, hi: 10, text: (v) => `+${v}% Danno critico` },
+  flatSCH: { lo: 1, hi: 3, text: (v) => `+${v}% Schivata` }, flatFOR: { lo: 2, hi: 6, text: (v) => `+${v} Fortuna` },
+  timeRed: { lo: 1, hi: 3, text: (v) => `-${v}% tempo missioni` }, goldPct: { lo: 3, hi: 10, text: (v) => `+${v}% oro` },
+  xpPct: { lo: 3, hi: 10, text: (v) => `+${v}% esperienza` }, matPct: { lo: 3, hi: 10, text: (v) => `+${v}% materiali` },
+  elemDmg: { lo: 3, hi: 8, text: (v, el) => `+${v}% danno ${el}` },
 };
-
-// Effetti unici (Leggendari e Mitici)
 export const UNIQUE_EFFECTS = [
   { key: 'extraRollChance', value: 15, name: 'Sguardo del Veggente', text: '15% di probabilità di un tiro di loot extra' },
-  { key: 'pctVIT',          value: 12, name: 'Cuore Antico',         text: '+12% Vita' },
-  { key: 'pctATK',          value: 15, name: 'Lama Spettrale',       text: '+15% Attacco' },
-  { key: 'timeRed',         value: 6,  name: 'Orologio del Mondo',   text: '-6% tempo missioni' },
-  { key: 'goldPct',         value: 20, name: 'Mano d’Oro',           text: '+20% oro' },
-  { key: 'xpPct',           value: 15, name: 'Sapienza Eterna',      text: '+15% esperienza' },
+  { key: 'pctVIT', value: 12, name: 'Cuore Antico', text: '+12% Vita' }, { key: 'pctATK', value: 15, name: 'Lama Spettrale', text: '+15% Attacco' },
+  { key: 'timeRed', value: 6, name: 'Orologio del Mondo', text: '-6% tempo missioni' },
+  { key: 'goldPct', value: 20, name: 'Mano d’Oro', text: '+20% oro' }, { key: 'xpPct', value: 15, name: 'Sapienza Eterna', text: '+15% esperienza' },
 ];
-
-export const EPITHETS = [
-  'dei Dimenticati', 'del Crepuscolo', 'della Cenere', 'del Sole Nero', 'della Tempesta',
-  'dell’Abisso', 'del Custode', 'della Vedova', 'dell’Eclissi', 'del Corvo', 'della Nebbia',
-  'dei Caduti', 'del Lupo Grigio', 'della Brace', 'della Marea', 'del Silenzio',
-];
-export const EPITHETS_EPIC = [
-  'del Re Spezzato', 'dell’Ultimo Giuramento', 'della Notte Eterna', 'del Drago Cieco',
-  'dell’Eclissi Rossa', 'del Sovrano Sommerso', 'dei Mille Sussurri', 'della Fine dei Tempi',
-];
+export const EPITHETS = ['dei Dimenticati', 'del Crepuscolo', 'della Cenere', 'del Sole Nero', 'della Tempesta', 'dell’Abisso', 'del Custode',
+  'della Vedova', 'dell’Eclissi', 'del Corvo', 'della Nebbia', 'dei Caduti', 'del Lupo Grigio', 'della Brace', 'della Marea', 'del Silenzio'];
+export const EPITHETS_EPIC = ['del Re Spezzato', 'dell’Ultimo Giuramento', 'della Notte Eterna', 'del Drago Cieco',
+  'dell’Eclissi Rossa', 'del Sovrano Sommerso', 'dei Mille Sussurri', 'della Fine dei Tempi'];
