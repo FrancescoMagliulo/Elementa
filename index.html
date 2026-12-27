@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0810">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Elementa">
+  <meta name="description" content="Elementa: idle RPG dark fantasy con missioni a timer, loot e gilde.">
+  <title>Elementa</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body data-mode="game">
+  <div id="embers" aria-hidden="true"></div>
+
+  <div id="app">
+    <header id="topbar" hidden></header>
+    <main id="screen"></main>
+  </div>
+  <nav id="nav" hidden></nav>
+
+  <div id="update-banner" hidden>
+    <span>Nuova versione disponibile</span>
+    <button type="button" class="btn btn-primary btn-sm" data-act="update-now">Aggiorna</button>
+  </div>
+
+  <div id="modal" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <noscript><p style="padding:20px;color:#ece6f7">Elementa richiede JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
