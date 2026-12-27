@@ -1,11 +1,11 @@
 // Componenti HTML riutilizzabili
-import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL } from '../data/items.js';
+import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL, INVENTORY_CAP } from '../data/items.js';
 import { ELEMENTS } from '../data/elements.js';
 import { fmtStat, fmtDec, fmtNum } from '../core/format.js';
 import { sellValue } from '../systems/progression.js';
 import { computeStats, powerWith } from '../systems/stats.js';
-import { INVENTORY_CAP } from '../data/items.js';
 import { icon, slotIcon, elementIcon } from './icons.js';
+import { weaponKind, weaponArt } from './itemart.js';
 import { esc } from './dom.js';
 
 export function findItem(state, id) {
@@ -17,9 +17,17 @@ export function findItem(state, id) {
 
 const glow = (item) => (RARITY_MAP[item.rarity].index >= 3 ? 'glow' : '');
 
+// Disegno dell'oggetto: arma illustrata oppure icona dello slot
+export function itemGlyph(item) {
+  const kind = weaponKind(item);
+  return kind
+    ? `<span class="tile-ico art-wrap">${weaponArt(kind)}</span>`
+    : `<span class="tile-ico">${slotIcon(item.slot)}</span>`;
+}
+
 export function itemTile(item) {
   return `<button type="button" class="tile r-${item.rarity} ${glow(item)}" data-act="item" data-id="${item.id}" aria-label="${esc(item.name)}">
-    <span class="tile-ico">${slotIcon(item.slot)}</span>
+    ${itemGlyph(item)}
     <span class="tile-lv">${item.ilvl}</span>
     ${item.element ? `<span class="tile-el el-${item.element}">${elementIcon(item.element)}</span>` : ''}
     ${item.locked ? `<span class="tile-lock">${icon('lock')}</span>` : ''}
@@ -43,6 +51,7 @@ export function itemModalHtml(state, item, where) {
   const r = RARITY_MAP[item.rarity];
   const slot = SLOT_MAP[item.slot];
   const attuned = item.element && item.element === state.player.element;
+  const kind = weaponKind(item);
   const statLines = Object.entries(item.stats)
     .map(([k, v]) => `<li><span>${STAT_LABEL[k]}</span><b>+${fmtStat(k, v)}</b></li>`).join('');
   const affixLines = item.affixes
@@ -63,7 +72,7 @@ export function itemModalHtml(state, item, where) {
 
   return `
     <div class="item-head r-${item.rarity} ${glow(item)}">
-      <div class="item-ico">${slotIcon(item.slot)}</div>
+      <div class="item-ico ${kind ? 'is-art' : ''}">${kind ? weaponArt(kind) : slotIcon(item.slot)}</div>
       <div>
         <h3 class="item-name">${esc(item.name)}</h3>
         <div class="muted">${r.name} · ${slot.name} · Livello oggetto ${item.ilvl}</div>
@@ -87,7 +96,7 @@ export function slotModalHtml(state, slotId) {
 
   const row = (item, right) => `
     <button type="button" class="row-item r-${item.rarity}" data-act="item" data-id="${item.id}">
-      <span class="tile mini r-${item.rarity}"><span class="tile-ico">${slotIcon(item.slot)}</span></span>
+      <span class="tile mini r-${item.rarity}">${itemGlyph(item)}</span>
       <span class="row-main"><b>${esc(item.name)}</b><small>${RARITY_MAP[item.rarity].name} · Liv. ${item.ilvl}</small></span>
       ${right}
     </button>`;

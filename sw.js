@@ -1,6 +1,6 @@
 // Service worker di Elementa
 // IMPORTANTE: quando pubblichi una nuova versione, cambia VERSION (deve coincidere con js/core/version.js)
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const CACHE = `elementa-${VERSION}`;
 const CORE = ['./', './index.html', './manifest.json', './css/theme.css', './css/components.css', './css/animations.css', './js/main.js'];
 

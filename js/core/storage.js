@@ -15,7 +15,12 @@ function migrate(s) {
   s.bag = s.bag || [];
   s.equipped = s.equipped || {};
   s.stats = s.stats || { missionsDone: 0 };
-  // Qui andranno le migrazioni future: if (s.v < 2) { ...; s.v = 2; }
+  // Aspetto (aggiunto in v0.2.0): i salvataggi vecchi ricevono valori di default
+  if (s.player) {
+    if (!s.player.look) s.player.look = `${s.player.element}_m`;
+    if (!s.player.aura) s.player.aura = 'element';
+    if (typeof s.player.title !== 'string') s.player.title = '';
+  }
   s.v = SAVE_VERSION;
   return s;
 }

@@ -10,9 +10,10 @@ export const PCT_STAT_KEYS = ['CRT', 'CRD', 'SCH', 'FOR'];
 
 export const INVENTORY_CAP = 40;
 
+// I nomi delle armi corrispondono ai disegni in ui/itemart.js
 export const SLOTS = [
   { id: 'arma', name: 'Arma', weight: 1, base: { ATK: 8, CRT: 1.5, CRD: 4 },
-    names: ['Lama', 'Spada', 'Ascia', 'Falcione', 'Martello da Guerra', 'Bastone', 'Pugnale', 'Lancia'] },
+    names: ['Spada', 'Ascia', 'Falcione', 'Martello da Guerra', 'Bastone', 'Pugnale', 'Lancia', 'Arco'] },
   { id: 'elmo', name: 'Elmo', weight: 1, base: { VIT: 20, DEF: 3 },
     names: ['Elmo', 'Cappuccio', 'Corona', 'Celata', 'Maschera'] },
   { id: 'armatura', name: 'Armatura', weight: 1, base: { VIT: 30, DEF: 4 },

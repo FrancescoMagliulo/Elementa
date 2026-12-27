@@ -1,5 +1,5 @@
 // Gli elementi del gioco. Per aggiungerne uno nuovo (es. Fuoco) basta aggiungerlo qui
-// e creare le sue sottoclassi in classes.js.
+// e creare le sue sottoclassi in classes.js e i suoi aspetti in appearance.js.
 export const ELEMENTS = {
   aria: {
     id: 'aria',

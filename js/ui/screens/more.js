@@ -1,10 +1,11 @@
-// Schermata Altro: info, strumenti di test, salvataggio, roadmap
+// Schermata Altro: info, salvataggio, roadmap
 import { VERSION, BUILD_NAME } from '../../core/version.js';
 import { fmtNum } from '../../core/format.js';
 import { icon } from '../icons.js';
 
 const ROADMAP = [
   ['1', 'Fondamenta', 'Personaggio, missioni a timer, loot, zaino', true],
+  ['1+', 'Eroi e armi', 'Aspetto per fazione, aura, titolo, armi illustrate', true],
   ['2', 'Equipaggiamento', 'Forgia, potenziamento, riforgiatura, fusione ibrida', false],
   ['3', 'Combattimento', 'Combattimenti automatici con replay, dungeon e boss', false],
   ['4', 'Account e cloud', 'Login e salvataggio online (Supabase)', false],
@@ -14,8 +15,6 @@ const ROADMAP = [
 ];
 
 export function moreScreen(state) {
-  const ts = state.settings.timeScale;
-  const opt = (v, label) => `<option value="${v}" ${ts === v ? 'selected' : ''}>${label}</option>`;
   return `
   <h2 class="section-title">Elementa</h2>
   <section class="card">
@@ -30,17 +29,7 @@ export function moreScreen(state) {
     <p>2. <b>Riscuoti</b> per ottenere esperienza, oro, materiali e bottino.</p>
     <p>3. <b>Equipaggia</b> gli oggetti migliori: la Potenza ti dice se sono un upgrade.</p>
     <p>4. Attiva <b>Ripeti</b> per accumulare progressi mentre sei via (12 ore, 16 per l'Acqua).</p>
-  </section>
-
-  <h2 class="section-title">Strumenti di test</h2>
-  <section class="card">
-    <label class="field">Velocità dei timer (solo per nuove missioni)
-      <select data-change="timescale">
-        ${opt(1, 'Normale (×1)')}${opt(10, '×10')}${opt(60, '×60')}${opt(600, '×600')}
-      </select>
-    </label>
-    <button type="button" class="btn btn-ghost btn-sm" data-act="finish-all">Completa subito le missioni attive</button>
-    <p class="muted small">Pensati per provare il gioco: li rimuoveremo prima della pubblicazione.</p>
+    <p class="muted small">Per provare il gioco più in fretta, trovi la <b>Velocità test</b> in cima alla schermata Missioni.</p>
   </section>
 
   <h2 class="section-title">Salvataggio</h2>

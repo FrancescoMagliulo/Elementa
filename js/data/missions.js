@@ -33,6 +33,7 @@ export const TYPE_MAP = Object.fromEntries(MISSION_TYPES.map((t) => [t.id, t]));
 
 export const BASE_OFFLINE_CAP_H = 12;
 export const MAX_TIME_REDUCTION = 40; // % massimo di riduzione tempo
+export const MAX_CYCLES_PER_CLAIM = 400; // sicurezza (serve soprattutto con i timer di test)
 
 // Eventi casuali durante una missione (in futuro decisi dal server)
 export const MISSION_EVENTS = [

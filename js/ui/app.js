@@ -1,10 +1,11 @@
 // Guscio dell'app: disegna schermate, barra superiore, navigazione e aggiorna i timer
 import { getState, hasCharacter } from '../core/state.js';
 import { ELEMENTS } from '../data/elements.js';
+import { lookOf, lookFace, auraColor } from '../data/appearance.js';
 import { fmtNum } from '../core/format.js';
 import { slotStatus, claimableCount } from '../systems/missions.js';
 import { ui } from './uistate.js';
-import { icon, elementIcon } from './icons.js';
+import { icon } from './icons.js';
 import { esc } from './dom.js';
 import { createScreen } from './screens/create.js';
 import { heroScreen } from './screens/hero.js';
@@ -43,8 +44,9 @@ export function render({ resetScroll = false } = {}) {
     top.hidden = false;
     nav.hidden = false;
     top.innerHTML = `
-      <div class="tb-id"><span class="tb-emblem el-${el.id}">${elementIcon(el.id)}</span>
-        <b>${esc(p.name)}</b><span class="tb-lv">Liv. ${p.level}</span></div>
+      <div class="tb-id"><img class="tb-face" src="${lookFace(lookOf(p).id)}" alt="" style="--aura:${auraColor(p)}">
+        <b>${esc(p.name)}</b><span class="tb-lv">Liv. ${p.level}</span>
+        ${state.settings.timeScale > 1 ? `<span class="tb-test">×${state.settings.timeScale}</span>` : ''}</div>
       <div class="tb-gold">${icon('coin')} <b>${fmtNum(p.gold)}</b></div>`;
     screen.innerHTML = (SCREENS[ui.tab] || heroScreen)(state);
     const badge = claimableCount(state);

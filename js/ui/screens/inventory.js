@@ -1,6 +1,5 @@
 // Schermata Zaino: filtri, ordinamento, vendita multipla
 import { SLOTS, RARITY_MAP, INVENTORY_CAP } from '../../data/items.js';
-import { computeStats, powerWith } from '../../systems/stats.js';
 import { sellValue } from '../../systems/progression.js';
 import { fmtNum } from '../../core/format.js';
 import { ui } from '../uistate.js';

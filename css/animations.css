@@ -25,6 +25,13 @@
 .r-leggendario.tile.glow::after, .r-mitico.tile.glow::after { animation-duration: 2.2s; }
 @keyframes sweep { 0% { background-position: 160% 0; } 60%, 100% { background-position: -60% 0; } }
 
+/* ---------- Personaggio ---------- */
+.doll-char { animation: aura 4s ease-in-out infinite; }
+@keyframes aura {
+  0%, 100% { box-shadow: 0 0 26px -8px var(--aura), inset 0 0 40px -10px #000; }
+  50%      { box-shadow: 0 0 44px -4px var(--aura), inset 0 0 40px -10px #000; }
+}
+
 /* ---------- Bottino ---------- */
 .loot-in { opacity: 0; animation: reveal .45s cubic-bezier(.2, .9, .3, 1.2) forwards; }
 @keyframes reveal {

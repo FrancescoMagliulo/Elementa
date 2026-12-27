@@ -4,10 +4,11 @@ import { emit } from '../core/events.js';
 import { exportSave, parseImport } from '../core/storage.js';
 import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
 import { ZONE_MAP } from '../data/missions.js';
-import { startMission, claimMission, cancelMission, slotStatus } from '../systems/missions.js';
+import { looksOf } from '../data/appearance.js';
+import { startMission, claimMission, cancelMission, slotStatus, rescaleMissions } from '../systems/missions.js';
 import { sellValue } from '../systems/progression.js';
 import { fmtNum } from '../core/format.js';
-import { ui } from './uistate.js';
+import { ui, freshCreate } from './uistate.js';
 import { openModal, closeModal, closeAllModals, replaceModal, toast, confirmDialog } from './dom.js';
 import { findItem, itemModalHtml, slotModalHtml } from './components.js';
 import { claimResultHtml } from './screens/missions.js';
@@ -46,17 +47,29 @@ export async function handleClick(act, el) {
     case 'create-element':
       ui.create.element = id;
       if (!subclassesOf(id).some((s) => s.id === ui.create.subclass)) ui.create.subclass = null;
+      if (!looksOf(id).some((l) => l.id === ui.create.look)) ui.create.look = looksOf(id)[0].id;
       render();
       break;
     case 'create-sub':
       ui.create.subclass = id;
       render();
       break;
+    case 'create-look':
+      ui.create.look = id;
+      render();
+      break;
+    case 'create-aura':
+      ui.create.aura = id;
+      render();
+      break;
     case 'create-start': {
       const c = ui.create;
-      if (!NAME_RE.test(c.name.trim()) || !c.element || !c.subclass) return;
-      createCharacter({ name: c.name.trim(), element: c.element, subclass: c.subclass });
-      ui.create = { name: '', element: null, subclass: null };
+      if (!NAME_RE.test(c.name.trim()) || !c.element || !c.subclass || !c.look) return;
+      createCharacter({
+        name: c.name.trim(), element: c.element, subclass: c.subclass,
+        look: c.look, aura: c.aura, title: c.title,
+      });
+      ui.create = freshCreate();
       ui.tab = 'hero';
       render({ resetScroll: true });
       toast('Il tuo viaggio ha inizio!', 'good');
@@ -188,12 +201,12 @@ export async function handleClick(act, el) {
       break;
     }
 
-    // ---------- altro ----------
     case 'finish-all':
       mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); });
       toast('Missioni completate!', 'good');
       break;
 
+    // ---------- altro ----------
     case 'export': {
       const blob = new Blob([exportSave(state)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -245,8 +258,20 @@ export function handleChange(kind, el) {
       break;
     }
 
-    case 'timescale':
-      mutate((s) => { s.settings.timeScale = Number(el.value) || 1; });
+    case 'timescale': {
+      const next = Number(el.value) || 1;
+      mutate((s) => {
+        const prev = s.settings.timeScale || 1;
+        rescaleMissions(s, prev, next);
+        s.settings.timeScale = next;
+      });
+      toast(next === 1 ? 'Velocità normale' : `Velocità ×${next}: vale anche per le missioni in corso`, 'good');
+      break;
+    }
+
+    case 'create-title':
+      ui.create.title = el.value;
+      render();
       break;
 
     case 'create-name':
@@ -286,7 +311,10 @@ export function handleInput(kind, el) {
   // aggiorna solo il pulsante, senza ridisegnare (per non perdere il focus)
   const btn = document.querySelector('[data-act="create-start"]');
   if (!btn) return;
-  const ready = NAME_RE.test(el.value.trim()) && ui.create.element && ui.create.subclass;
+  const c = ui.create;
+  const ready = NAME_RE.test(el.value.trim()) && c.element && c.subclass && c.look;
   btn.disabled = !ready;
   btn.textContent = ready ? `Inizia l'avventura come ${el.value.trim()}` : 'Completa le scelte per iniziare';
+  const plate = document.querySelector('.doll-char.preview .plate b');
+  if (plate) plate.textContent = el.value.trim() || 'Il tuo eroe';
 }

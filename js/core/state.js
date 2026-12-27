@@ -44,7 +44,7 @@ export function replaceState(newState) {
   emit('change');
 }
 
-export function createCharacter({ name, element, subclass }) {
+export function createCharacter({ name, element, subclass, look, aura = 'element', title = '' }) {
   const starter = [
     generateItem({ ilvl: 1, slotId: 'arma', rarityId: 'comune' }),
     generateItem({ ilvl: 1, slotId: 'armatura', rarityId: 'comune' }),
@@ -58,6 +58,7 @@ export function createCharacter({ name, element, subclass }) {
     createdAt: Date.now(),
     player: {
       name, element, subclass,
+      look: look || `${element}_m`, aura, title,
       level: 1, xp: 0, gold: 50,
       materials: {},
     },

@@ -43,6 +43,18 @@ function slotCard(slot, state, now) {
   </div>`;
 }
 
+function testBar(state) {
+  const ts = state.settings.timeScale;
+  const opt = (v, label) => `<option value="${v}" ${ts === v ? 'selected' : ''}>${label}</option>`;
+  return `
+  <div class="testbar ${ts > 1 ? 'on' : ''}">
+    <label>${icon('clock')} Velocità test
+      <select data-change="timescale">${opt(1, '×1 (normale)')}${opt(10, '×10')}${opt(60, '×60')}${opt(600, '×600')}</select>
+    </label>
+    <button type="button" class="btn btn-ghost btn-sm" data-act="finish-all" ${state.missions.length ? '' : 'disabled'}>Completa subito</button>
+  </div>`;
+}
+
 export function missionsScreen(state) {
   const now = Date.now();
   const p = state.player;
@@ -87,6 +99,7 @@ export function missionsScreen(state) {
   }).join('');
 
   return `
+  ${testBar(state)}
   <h2 class="section-title">Missioni attive <span class="count">${state.missions.length}/${total}</span></h2>
   ${active}${empties}${lockedNote}
   <p class="hint">Con <b>Ripeti</b> la missione continua anche mentre sei via, fino a ${fmtDuration(offlineCapMs(mods)).replace(/ 00m/, '')} di progressi offline.</p>

@@ -1,5 +1,5 @@
 // Missioni a timer: avvio, avanzamento, riscossione (anche offline) e ripetizione automatica
-import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE } from '../data/missions.js';
+import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM } from '../data/missions.js';
 import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
 import { rollLoot } from './loot.js';
@@ -32,11 +32,21 @@ export function startMission(state, zoneId, typeId, now = Date.now()) {
     zone: zoneId,
     type: typeId,
     start: now,
-    dur: Math.max(1000, missionDurationMs(TYPE_MAP[typeId], mods, state.settings.timeScale)),
+    dur: Math.max(300, missionDurationMs(TYPE_MAP[typeId], mods, state.settings.timeScale)),
     repeat: false,
   };
   state.missions.push(slot);
   return slot;
+}
+
+// Cambia la velocità dei timer anche per le missioni già in corso (strumento di test)
+export function rescaleMissions(state, prevScale, nextScale, now = Date.now()) {
+  if (!prevScale || !nextScale || prevScale === nextScale) return;
+  for (const m of state.missions) {
+    const frac = (now - m.start) / m.dur;
+    m.dur = Math.max(300, (m.dur * prevScale) / nextScale);
+    m.start = now - frac * m.dur;
+  }
 }
 
 // Stato di avanzamento di uno slot
@@ -49,6 +59,7 @@ export function slotStatus(slot, state, now = Date.now()) {
   let cycles;
   if (slot.repeat) cycles = Math.floor(capped / slot.dur);
   else cycles = elapsed >= slot.dur ? 1 : 0;
+  cycles = Math.min(cycles, MAX_CYCLES_PER_CLAIM);
 
   let pct;
   let remaining;

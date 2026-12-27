@@ -70,9 +70,8 @@ body[data-mode="create"] #app { padding-top: calc(env(safe-area-inset-top) + 20p
 .tb-id { display: flex; align-items: center; gap: 8px; }
 .tb-id b { font-family: var(--serif); letter-spacing: .03em; }
 .tb-lv { color: var(--muted); font-size: 13px; }
-.tb-emblem { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  color: var(--elc); border: 1.5px solid var(--elc); background: #0b0812; box-shadow: 0 0 12px -3px var(--elg); }
-.tb-emblem .ico { width: 17px; height: 17px; }
+.tb-face { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--aura, var(--gold)); box-shadow: 0 0 12px -3px var(--aura, var(--gold)); background: #0b0812; }
+.tb-test { font: 700 11px var(--sans); padding: 2px 6px; border-radius: 8px; background: #3b2a12; color: var(--gold2); border: 1px solid var(--gold); }
 .tb-gold { display: flex; align-items: center; gap: 6px; color: var(--gold2); font-weight: 700; }
 .tb-gold .ico { width: 18px; height: 18px; }
 
