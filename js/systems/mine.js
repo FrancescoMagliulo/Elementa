@@ -1,8 +1,8 @@
 // Miniera, pietre e incavi (v0.9)
-import { MINE, MINE_UNLOCK_LEVEL, MINE_MAX, GRADES, STONES, STONE_MAP, stoneKey, parseKey, fuseChance, fuseCost, SOCKETS_MAX, SOCKET_COST, removeCost, socketMax } from '../data/mine.js';
-import { rand, pick, chance } from '../core/rng.js';
+import { MINE, MINE_UNLOCK_LEVEL, MINE_MAX, GRADES, STONES, STONE_MAP, stoneKey, parseKey, fuseChance, fuseCost, SOCKETS_MAX, SOCKET_COST, removeCost, socketMax, PASSIVE_SHARE, DIG_DEPTH_MAP, DIG_DUR_MAP, DIG_FOCUS, digSlots, digUpgradeChance, digCost, digStones, digMineral } from '../data/mine.js';
+import { rand, pick, chance, uid } from '../core/rng.js';
 import { track, trackMax } from './track.js';
-export const freshMine = () => ({ level: 1, stock: {}, mineral: 0, since: null, focus: 'casuale', made: 0 });
+export const freshMine = () => ({ level: 1, stock: {}, mineral: 0, since: null, focus: 'casuale', made: 0, digs: [] });
 const ts = (state) => state.settings.timeScale || 1;
 export const mineUnlocked = (state) => state.player.level >= MINE_UNLOCK_LEVEL;
 const mult = (state) => 1 + (6 * ((state.rebirth && state.rebirth.tree && state.rebirth.tree.min) || 0)) / 100;
@@ -11,8 +11,8 @@ export function mineStatus(state, now = Date.now()) {
   const m = state.mine; if (!mineUnlocked(state)) return { unlocked: false };
   if (m.since == null) m.since = now;
   const hours = Math.max(0, ((now - m.since) / 3600000) * ts(state)); const cap = MINE.capHours(m.level); const used = Math.min(hours, cap);
-  const stones = Math.floor(used * MINE.perHour(m.level) * mult(state)); const mineral = Math.floor(used * MINE.mineralPerHour(m.level) * mult(state));
-  return { unlocked: true, hours: used, cap, stones, mineral, full: hours >= cap, perHour: Math.round(MINE.perHour(m.level) * mult(state)), mineralPerHour: Math.round(MINE.mineralPerHour(m.level) * mult(state)) };
+  const stones = Math.floor(used * MINE.perHour(m.level) * PASSIVE_SHARE * mult(state)); const mineral = Math.floor(used * MINE.mineralPerHour(m.level) * PASSIVE_SHARE * mult(state));
+  return { unlocked: true, hours: used, cap, stones, mineral, full: hours >= cap, perHour: Math.round(MINE.perHour(m.level) * PASSIVE_SHARE * mult(state) * 10) / 10, mineralPerHour: Math.round(MINE.mineralPerHour(m.level) * PASSIVE_SHARE * mult(state) * 10) / 10 };
 }
 function drawStone(m) {
   const { g2, g3 } = MINE.gradeChances(m.level); const r = rand(); const g = r < g3 ? 3 : r < g3 + g2 ? 2 : 1;
@@ -85,3 +85,48 @@ export function releaseGems(state, item) {
   item.gems = [];
 }
 export const gemCount = (item) => (item.gems || []).filter(Boolean).length;
+
+// ---- Scavi a tempo ----
+export const digSlotCount = (state) => digSlots(state.mine.level);
+export const depthUnlocked = (state, depth) => state.mine.level >= depth.unlock;
+export function digStatus(dig, now = Date.now()) {
+  const el = Math.max(0, now - dig.start); return { pct: Math.min(1, el / dig.dur), remaining: Math.max(0, dig.dur - el), ready: el >= dig.dur };
+}
+export function digPreview(state, depthId, durId) {
+  const depth = DIG_DEPTH_MAP[depthId]; const dur = DIG_DUR_MAP[durId]; const lv = state.mine.level; const hours = dur.mins / 60;
+  const gold = digCost(lv, hours, depth); const stones = digStones(lv, hours, depth, dur.eff, mult(state)); const mineral = digMineral(lv, hours, depth, dur.eff, mult(state));
+  const lo = depth.baseGrade; const p = digUpgradeChance(lv);
+  return { depth, dur, gold, stones, mineral, gradeLo: lo, gradeHi: Math.min(GRADES, lo + 2), upChance: p, ok: state.player.gold >= gold };
+}
+export function startDig(state, depthId, durId, stone, now = Date.now()) {
+  const m = state.mine; if (!mineUnlocked(state)) return { error: 'La miniera si sblocca al livello ' + MINE_UNLOCK_LEVEL };
+  const depth = DIG_DEPTH_MAP[depthId]; const dur = DIG_DUR_MAP[durId]; if (!depth || !dur) return { error: 'Scavo non valido' };
+  if (!depthUnlocked(state, depth)) return { error: `${depth.name}: serve la miniera al livello ${depth.unlock}` };
+  if ((m.digs || []).length >= digSlotCount(state)) return { error: 'Tutti gli slot di scavo sono occupati' };
+  const pv = digPreview(state, depthId, durId); if (!pv.ok) return { error: 'Oro insufficiente' };
+  if (stone !== 'casuale' && !STONE_MAP[stone]) stone = 'casuale';
+  state.player.gold -= pv.gold; collectMine(state, now); // ritira il filone prima: tiene il conto pulito
+  m.digs.push({ id: uid(), start: now, dur: Math.max(300, (dur.mins * 60000) / (state.settings.timeScale || 1)), depth: depthId, durId, stone, hours: dur.mins / 60 });
+  track(state, 'digsStarted'); return { ok: true };
+}
+function digStoneDraw(m, dig) {
+  const depth = DIG_DEPTH_MAP[dig.depth]; const p = digUpgradeChance(m.level); let g = depth.baseGrade;
+  for (let i = 0; i < 2; i++) if (g < GRADES && rand() < p) g += 1;
+  const t = dig.stone !== 'casuale' && STONE_MAP[dig.stone] && rand() < DIG_FOCUS ? dig.stone : pick(STONES).id; return { t, g };
+}
+export function collectDig(state, digId, now = Date.now()) {
+  const m = state.mine; const i = (m.digs || []).findIndex((d) => d.id === digId); if (i < 0) return { error: 'Scavo non trovato' };
+  const dig = m.digs[i]; if (!digStatus(dig, now).ready) return { error: 'Lo scavo non è ancora finito' };
+  const dur = DIG_DUR_MAP[dig.durId]; const depth = DIG_DEPTH_MAP[dig.depth]; const count = digStones(m.level, dig.hours, depth, dur.eff, mult(state)); const mineral = digMineral(m.level, dig.hours, depth, dur.eff, mult(state));
+  const got = {}; let best = 0;
+  for (let k = 0; k < count; k++) { const s = digStoneDraw(m, dig); const key = stoneKey(s.t, s.g); m.stock[key] = (m.stock[key] || 0) + 1; got[key] = (got[key] || 0) + 1; best = Math.max(best, s.g); }
+  m.mineral += mineral; m.made += count; m.digs.splice(i, 1); track(state, 'stonesMined', count); track(state, 'digsDone'); trackMax(state, 'bestGrade', best);
+  return { ok: true, stones: count, mineral, got, best };
+}
+export function collectAllDigs(state, now = Date.now()) {
+  let stones = 0; let mineral = 0; let n = 0;
+  for (const d of [...(state.mine.digs || [])]) { const r = collectDig(state, d.id, now); if (r.ok) { stones += r.stones; mineral += r.mineral; n += 1; } }
+  return { n, stones, mineral };
+}
+export const readyDigs = (state, now = Date.now()) => (state.mine.digs || []).filter((d) => digStatus(d, now).ready).length;
+export function cancelDig(state, digId) { const m = state.mine; const i = (m.digs || []).findIndex((d) => d.id === digId); if (i < 0) return { error: 'Scavo non trovato' }; m.digs.splice(i, 1); return { ok: true }; }

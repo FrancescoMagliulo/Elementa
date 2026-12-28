@@ -36,7 +36,7 @@ import * as Pr from '../systems/prestige.js';
 import { STONE_MAP, GRADE_NAMES } from '../data/mine.js';
 import { KEEP_PICK } from '../data/prestige.js';
 import { socketPickerHtml } from './components.js';
-import { rebirthModalHtml } from './screens/rebirth.js';
+import { rebirthModalHtml, ascensionModalHtml } from './screens/rebirth.js';
 import { dungeonResultHtml, towerResultHtml } from './screens/dungeon.js';
 import { burstAt } from './fx.js';
 import { auraColor } from '../data/appearance.js';
@@ -177,6 +177,15 @@ export async function handleClick(act, el) {
     case 'ftab': ui.fTab = id; hideTooltip(); render({ resetScroll: true }); break;
     // ---------- Miniera e pietre ----------
     case 'mine-focus': mutate((s) => Mn.setFocus(s, id)); break;
+    case 'dig-sel': ui.digSel[el.dataset.k] = id; render(); break;
+    case 'dig-stone': ui.digSel.stone = id; render(); break;
+    case 'dig-start': { const sel = ui.digSel; const r = mutate((s) => Mn.startDig(s, sel.depth, sel.dur, sel.stone)); if (r.error) toast(r.error, 'bad'); else toast('Scavo avviato: puoi anche chiudere il gioco.', 'good'); break; }
+    case 'dig-collect': { const r = mutate((s) => Mn.collectDig(s, id)); if (r.error) toast(r.error, 'bad'); else toast(`Scavo finito: ${fmtNum(r.stones)} pietre (miglior grado ${r.best}) e ${fmtNum(r.mineral)} minerale`, 'good'); break; }
+    case 'dig-collect-all': { const r = mutate((s) => Mn.collectAllDigs(s)); toast(`${r.n} scavi ritirati: ${fmtNum(r.stones)} pietre e ${fmtNum(r.mineral)} minerale`, 'good'); break; }
+    case 'dig-cancel': {
+      const ok = await confirmDialog({ title: 'Annullare lo scavo?', text: 'Perdi l’oro già speso e tutto quello che stava per essere estratto.', confirmLabel: 'Annulla scavo', danger: true }); if (!ok) break;
+      mutate((s) => Mn.cancelDig(s, id)); break;
+    }
     case 'mine-collect': { const r = mutate((s) => Mn.collectMine(s)); if (r.error) toast(r.error, 'bad'); else toast(`Ritirate ${fmtNum(r.stones)} pietre e ${fmtNum(r.mineral)} minerale`, 'good'); break; }
     case 'mine-up': { const r = mutate((s) => Mn.upgradeMine(s)); if (r.error) toast(r.error, 'bad'); else toast(`Miniera al livello ${r.level}!`, 'good'); break; }
     case 'stone-fuse': {
@@ -213,7 +222,7 @@ export async function handleClick(act, el) {
       if (!ok) break; let r; mutate((s) => { r = Pr.rebirth(s, ui.rbPicks); });
       if (r.error) { toast(r.error, 'bad'); break; }
       closeAllModals(); ui.rbPicks = []; ui.tab = 'hero'; ui.more = 'menu'; ui.charIdx = 0; ui.zone = 1; ui.draft = emptyAlloc(); ui.challenge = {}; ui.mTab = 'missions';
-      render({ resetScroll: true }); toast(`Rinascita! +${fmtNum(r.stars)} Stelle`, 'good'); break;
+      render({ resetScroll: true }); toast(`Rinascita! +${fmtNum(r.stars)} Stelle`, 'good'); openModal(ascensionModalHtml(getState(), r.stars)); break;
     }
     case 'chal': {
       const z = Number(el.dataset.zone); const bs = state.bossLevel[z] || 1; const cur = Math.max(1, Math.min(ui.challenge[z] || bs, bs));

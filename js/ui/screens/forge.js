@@ -86,7 +86,7 @@ export function forgeItemModalHtml(state, id, msg = '') {
   const up = F.upgradeCost(state, item); const chance = F.upgradeChance(plus); const maxed = plus >= F.MAX_PLUS; const can = !maxed && F.canPay(state, up);
   const statRows = Object.entries(item.stats).map(([k, v]) => {
     const now = v * (1 + PLUS_BONUS * plus); const nxt = v * (1 + PLUS_BONUS * (plus + 1));
-    return `<li><span>${STAT_LABEL[k]}</span><b>${fmtItemStat(k, now)}${maxed ? '' : ` <em class="gain">â†’ ${fmtItemStat(k, nxt)}</em>`}</b></li>`;
+    return `<li><span>${STAT_LABEL[k]}</span><b>${fmtItemStat(k, now)}${maxed ? '' : ` <em class="gain">→ ${fmtItemStat(k, nxt)}</em>`}</b></li>`;
   }).join('');
   const rc = F.rerollCost(state, item);
   const affixRows = item.affixes.map((a, i) => `<li class="aff ${a.unique ? 'unique' : ''}"><span>${a.unique ? `<em>${esc(a.name)}</em> ` : ''}${esc(affixText(a))}${a.hybrid ? ' <small class="muted">(ibrido)</small>' : ''}</span>

@@ -4,6 +4,8 @@ import { lookOf, lookFace, auraColor } from '../data/appearance.js';
 import { fmtNum, fmtDuration } from '../core/format.js';
 import { slotStatus, claimableCount } from '../systems/missions.js';
 import { craftStatus } from '../systems/forge.js';
+import { readyDigs, digStatus } from '../systems/mine.js';
+import { fmtDuration as fmtDur2 } from '../core/format.js';
 import { ensureDaily } from '../systems/feats.js';
 import { hatchStatus } from '../systems/mounts.js';
 import { freePoints, sumAlloc } from '../systems/allocation.js';
@@ -17,6 +19,8 @@ import { missionsScreen, timeText } from './screens/missions.js';
 import { forgeScreen } from './screens/forge.js';
 import { inventoryScreen } from './screens/inventory.js';
 import { moreScreen, moreBadge } from './screens/more.js';
+import { ascBadge, ascCount } from './components.js';
+import { roman } from '../data/prestige.js';
 const SCREENS = { hero: heroScreen, missions: missionsScreen, forge: forgeScreen, inventory: inventoryScreen, more: moreScreen };
 const TABS = [{ id: 'hero', label: 'Eroe', icon: 'hero' }, { id: 'missions', label: 'Missioni', icon: 'missions' }, { id: 'forge', label: 'Forgia', icon: 'forge' },
   { id: 'inventory', label: 'Zaino', icon: 'bag' }, { id: 'more', label: 'Altro', icon: 'more' }];
@@ -31,7 +35,7 @@ export function render({ resetScroll = false } = {}) {
     const state = getState(); const p = state.player; ensureDaily(state);
     document.body.dataset.mode = 'game'; document.body.dataset.el = p.element; top.hidden = false; nav.hidden = false;
     top.innerHTML = `<div class="tb-id"><img class="tb-face" src="${lookFace(lookOf(p).id)}" alt="" style="--aura:${auraColor(p)}">
-      <b>${esc(p.name)}</b><span class="tb-lv">Liv. ${p.level}</span>${state.settings.timeScale > 1 ? `<span class="tb-test">×${state.settings.timeScale}</span>` : ''}</div>
+      <b>${esc(p.name)}</b>${ascBadge(state, 24, 'tb-asc')}<span class="tb-lv">Liv. ${p.level}${ascCount(state) ? ` <em class="tb-ar">★ ${roman(ascCount(state))}</em>` : ''}</span>${state.settings.timeScale > 1 ? `<span class="tb-test">×${state.settings.timeScale}</span>` : ''}</div>
       <div class="tb-gold">${icon('coin')} <b>${fmtNum(p.gold)}</b></div>`;
     screen.innerHTML = (SCREENS[ui.tab] || heroScreen)(state);
     const claimable = claimableCount(state); const points = Math.max(0, freePoints(p) - sumAlloc(ui.draft));
@@ -40,7 +44,7 @@ export function render({ resetScroll = false } = {}) {
       let badge = '';
       if (t.id === 'missions') badge = `<i class="badge" id="nav-badge" ${claimable ? '' : 'hidden'}>${claimable}</i>`;
       if (t.id === 'hero' && points > 0) badge = `<i class="badge pts" id="nav-badge-hero">${points}</i>`;
-      if (t.id === 'forge' && fj && fj.ready) badge = '<i class="badge pts" id="nav-badge-forge">✓</i>';
+      const rd = readyDigs(state); if (t.id === 'forge' && ((fj && fj.ready) || rd > 0)) badge = `<i class="badge pts" id="nav-badge-forge">${rd > 0 ? rd : '✓'}</i>`;
       if (t.id === 'more' && mb > 0) badge = `<i class="badge pts" id="nav-badge-more">${mb}</i>`;
       return `<button type="button" class="nav-btn ${ui.tab === t.id ? 'active' : ''}" data-act="tab" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span>${badge}</button>`;
     }).join('');
@@ -82,8 +86,16 @@ export function tick() {
   }
   const badge = document.getElementById('nav-badge');
   if (badge) { const n = claimableCount(state, now); badge.hidden = !n; badge.textContent = n; }
+  if (ui.tab === 'forge' && ui.fTab === 'mine') {
+    document.querySelectorAll('[data-dig]').forEach((card) => {
+      const d = (state.mine.digs || []).find((x) => x.id === card.dataset.dig); if (!d) { needRender = true; return; }
+      const s = digStatus(d, now); if (String(s.ready ? 1 : 0) !== card.dataset.ready) { needRender = true; return; }
+      const bar = card.querySelector('[data-role="dig-bar"]'); const time = card.querySelector('[data-role="dig-time"]');
+      if (bar) bar.style.width = `${(s.pct * 100).toFixed(1)}%`; if (time) time.textContent = s.ready ? 'Scavo finito!' : `Finisce tra ${fmtDur2(s.remaining)}`;
+    });
+  }
   const fb = document.getElementById('nav-badge-forge'); const fjs = craftStatus(state, now);
-  if (!!fb !== !!(fjs && fjs.ready)) needRender = true;
+  if (!!fb !== !!((fjs && fjs.ready) || readyDigs(state, now) > 0)) needRender = true;
   if (needRender && !document.getElementById('battle')) render();
 }
 export function buildEmbers() {

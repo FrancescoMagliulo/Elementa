@@ -57,11 +57,9 @@ const SHAPES = {
 };
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 let gemUid = 0;
+// Gemma dipinta (assets/gems/gem_<pietra>.webp); l'intensità del bagliore cresce col grado. Se l'immagine manca resta la versione disegnata in codice.
 export function gemIcon(stone, grade = 1, size = 28) {
   const id = `g${gemUid++}`; const pts = SHAPES[stone.shape] || SHAPES.round; const glow = 2 + grade * 1.6;
-  return `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 ${glow}px ${stone.color})" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(stone.color, 1.55)}"/><stop offset=".5" stop-color="${stone.color}"/><stop offset="1" stop-color="${shade(stone.color, 0.45)}"/></linearGradient></defs>
-    <polygon points="${pts}" fill="url(#${id})" stroke="${shade(stone.color, 0.35)}" stroke-width="1"/>
-    <polygon points="12,5 18,10 12,12 6,10" fill="#fff" opacity=".28"/><path d="M12 12 L12 21 M12 12 L5 18 M12 12 L19 18" stroke="#fff" stroke-opacity=".16" stroke-width=".8" fill="none"/>
-    <circle cx="8.5" cy="7.5" r="1.4" fill="#fff" opacity=".75"/></svg>`;
+  const fb = `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(stone.color, 1.55)}"/><stop offset=".5" stop-color="${stone.color}"/><stop offset="1" stop-color="${shade(stone.color, 0.45)}"/></linearGradient></defs><polygon points="${pts}" fill="url(#${id})" stroke="${shade(stone.color, 0.35)}" stroke-width="1"/><polygon points="12,5 18,10 12,12 6,10" fill="#fff" opacity=".28"/><circle cx="8.5" cy="7.5" r="1.4" fill="#fff" opacity=".75"/></svg>`;
+  return `<span class="gem-wrap" style="width:${size}px;height:${size}px;filter:drop-shadow(0 0 ${glow}px ${stone.color})" data-fb="${fb.replace(/"/g, '&quot;')}"><img class="gem" src="assets/gems/gem_${stone.id}.webp" width="${size}" height="${size}" alt="" draggable="false" onerror="this.parentNode.innerHTML=this.parentNode.dataset.fb"></span>`;
 }

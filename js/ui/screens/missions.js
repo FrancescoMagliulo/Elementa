@@ -59,7 +59,7 @@ function postureCard(state) {
     <div class="seg">${Object.entries(POSTURES).map(([id, p]) => `<button type="button" class="${cur === id ? 'on' : ''}" data-act="posture" data-id="${id}" data-tip-title="${p.name}" data-tip="${esc(p.desc)}">${p.name}</button>`).join('')}</div>
     <p class="hint">${esc(POSTURES[cur].desc)} Vale per tutti gli scontri. Se perdi uno scontro di missione ottieni solo il ${Math.round(BALANCE.lossRewardPct * 100)}% di XP e oro e meno bottino.</p>
     ${comps.length ? `<p class="hint comp-note">${icon('paw')} Se cadi, ${comps.map((c) => `<b>${esc(c.name)}</b>`).join(' e poi ')} ${comps.length > 1 ? 'subentrano' : 'subentra'} nei boss e nelle missioni più dure (Incursioni, Spedizioni, Cacce, Assedi).</p>`
-      : state.player.level >= COMP_SLOT_LEVELS[0] ? '<p class="hint comp-note">Non hai ancora scelto un compagno: la scelta è in Altro â†’ Compagni e cavalcature.</p>' : `<p class="hint">Al livello ${COMP_SLOT_LEVELS[0]} potrai reclutare compagni che subentrano quando cadi.</p>`}</section>`;
+      : state.player.level >= COMP_SLOT_LEVELS[0] ? '<p class="hint comp-note">Non hai ancora scelto un compagno: la scelta è in Altro → Compagni e cavalcature.</p>' : `<p class="hint">Al livello ${COMP_SLOT_LEVELS[0]} potrai reclutare compagni che subentrano quando cadi.</p>`}</section>`;
 }
 function bossBlock(state, zone, locked) {
   const bs = bossStatus(state, zone.id); const cur = Math.max(1, Math.min(ui.challenge[zone.id] || bs.unlocked, bs.unlocked)); const b = bossDef(zone.id, cur);
@@ -148,10 +148,10 @@ function unlocksOf(res) {
   const unlocks = [];
   for (const l of NEXT_SLOT_LEVELS) if (res.levelFrom < l && res.levelTo >= l) unlocks.push('Nuovo slot missione sbloccato!');
   for (const z of ZONES) if (res.levelFrom < z.minLv && res.levelTo >= z.minLv) unlocks.push(`Nuova zona: ${z.name}`);
-  const marks = [[15, 'Grande Archivio sbloccato (Altro)'], [20, 'Hai diritto a un uovo di cavalcatura (scheda Eroe)'], [30, 'Compagni sbloccati (Altro â†’ Compagni e cavalcature)'], [40, 'Secondo posto da compagno sbloccato']];
+  const marks = [[15, 'Grande Archivio sbloccato (Altro)'], [20, 'Hai diritto a un uovo di cavalcatura (scheda Eroe)'], [30, 'Compagni sbloccati (Altro → Compagni e cavalcature)'], [40, 'Secondo posto da compagno sbloccato']];
   for (const [lv, text] of marks) if (res.levelFrom < lv && res.levelTo >= lv) unlocks.push(text);
   for (const a of [[15, 'Nuova abilità: la seconda della tua sottoclasse!'], [30, 'Nuova abilità: la terza della tua sottoclasse!']]) if (res.levelFrom < a[0] && res.levelTo >= a[0]) unlocks.push(a[1]);
-  if (res.levelUps) unlocks.unshift('â˜… Livello su: le statistiche di base crescono. Con l’oro puoi comprare punti extra (schermata Eroe)');
+  if (res.levelUps) unlocks.unshift('★ Livello su: le statistiche di base crescono. Con l’oro puoi comprare punti extra (schermata Eroe)');
   return unlocks;
 }
 export function claimResultHtml(res) {

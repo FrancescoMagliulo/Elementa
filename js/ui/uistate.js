@@ -9,3 +9,5 @@ ui.charIdx = 0; ui.orient = 'bil'; ui.risk = false;
 ui.mTab = 'missions'; ui.challenge = {};
 // v0.9: scheda della Forgia (forge | mine) e oggetti scelti per la Rinascita
 ui.fTab = 'forge'; ui.rbPicks = [];
+// v0.10: selezione del nuovo scavo nella Miniera
+ui.digSel = { depth: 'sup', dur: 'media', stone: 'casuale' };

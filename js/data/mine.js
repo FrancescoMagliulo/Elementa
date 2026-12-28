@@ -45,3 +45,27 @@ export const fuseChance = (g, mineLv) => Math.min(0.97, FUSE_BASE[g - 1] + 0.01 
 export const fuseCost = (g) => 2000 * g * g;
 export const SOCKET_COST = (item, n) => Math.round(4000 * (1 + item.ilvl / 10) * Math.pow(2, n));   // forare un nuovo incavo (n = incavi attuali)
 export const removeCost = (g) => 1500 * g * g;       // togliere una pietra (torna in magazzino)
+
+// ---- Scavi a tempo (v0.10) ----
+// Scegli la veia (profondità), la pietra su cui puntare e la durata. A fine scavo ritiri il bottino (anche se eri via). Più slot di scavo ai livelli 8 e 15.
+// La produzione passiva della miniera ("filone") resta ma vale solo PASSIVE_SHARE: l'attività principale sono gli scavi.
+export const PASSIVE_SHARE = 0.35;
+export const DIG_SLOT_LEVELS = [1, 8, 15];
+export const DIG_DURATIONS = [
+  { id: 'breve', name: 'Breve', mins: 30, eff: 0.8 },
+  { id: 'media', name: 'Media', mins: 120, eff: 1.0 },
+  { id: 'lunga', name: 'Lunga', mins: 480, eff: 1.3 },
+];
+export const DIG_DEPTHS = [
+  { id: 'sup', name: 'Vena superficiale', img: 'dig_superficiale', unlock: 1, stoneMul: 1, baseGrade: 1, costMul: 1, mineralMul: 1, desc: 'Tante pietre, di grado basso.' },
+  { id: 'prof', name: 'Vena profonda', img: 'dig_profondo', unlock: 5, stoneMul: 0.35, baseGrade: 2, costMul: 2.5, mineralMul: 1.3, desc: 'Meno pietre, ma di grado più alto.' },
+  { id: 'abis', name: 'Vena abissale', img: 'dig_abissale', unlock: 12, stoneMul: 0.12, baseGrade: 3, costMul: 6, mineralMul: 1.6, desc: 'Poche pietre, di grado molto alto.' },
+];
+export const DIG_DEPTH_MAP = Object.fromEntries(DIG_DEPTHS.map((d) => [d.id, d]));
+export const DIG_DUR_MAP = Object.fromEntries(DIG_DURATIONS.map((d) => [d.id, d]));
+export const DIG_FOCUS = 0.85;                                    // quota di pietre del tipo scelto
+export const digSlots = (lv) => DIG_SLOT_LEVELS.filter((l) => lv >= l).length;
+export const digUpgradeChance = (lv) => Math.min(0.5, 0.015 * lv);  // ogni pietra può salire di grado (fino a 2 volte)
+export const digCost = (lv, hours, depth) => Math.round(1500 * (1 + lv) * Math.pow(hours, 0.8) * depth.costMul);
+export const digStones = (lv, hours, depth, eff, mult = 1) => Math.max(1, Math.round(hours * MINE.perHour(lv) * depth.stoneMul * eff * mult));
+export const digMineral = (lv, hours, depth, eff, mult = 1) => Math.max(1, Math.round(hours * MINE.mineralPerHour(lv) * depth.mineralMul * eff * mult));

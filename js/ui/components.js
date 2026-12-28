@@ -10,6 +10,7 @@ import { sellValue } from '../systems/progression.js';
 import { computeStats, powerWith, isAttuned, PLUS_BONUS } from '../systems/stats.js';
 import { canEquip, canEquipOn, eligibleOwners } from '../systems/loot.js';
 import { COMPANIONS } from '../data/companions.js';
+import { ascImage, ascTier, roman } from '../data/prestige.js';
 import { gearOf, companionPowerWith, companionCalc } from '../systems/companions.js';
 import { icon, slotIcon, elementIcon, gemIcon } from './icons.js';
 import { STONE_MAP, GRADE_NAMES, SOCKETS_MAX, socketMax, removeCost } from '../data/mine.js';
@@ -156,3 +157,12 @@ export function figureHtml(fig, cls = '') {
     ${st > 1 ? '<span class="fig-glint"></span><span class="fig-runes"></span>' : ''}${st > 2 ? '<span class="fig-runes r2"></span>' : ''}
     ${n ? `<span class="fig-parts">${parts}</span>` : ''}</div>`;
 }
+
+// ---- Ascesa: emblema, numero romano e testo (si mostra solo a chi è rinato almeno una volta) ----
+export const ascCount = (state) => (state.rebirth && state.rebirth.count) || 0;
+export function ascBadge(state, size = 28, cls = '') {
+  const n = ascCount(state); if (!n) return '';
+  const t = ascTier(n);
+  return `<img class="asc-badge ${cls}" src="${ascImage(n)}" width="${size}" height="${size}" alt="" style="--ac:${t.color}" data-tip-title="Ascesa ${roman(n)} · ${t.name}" data-tip="Hai completato ${n} ${n === 1 ? 'Rinascita' : 'Rinascite'}. Non sei un normale livello 1: porti con te Stelle, Archivio e pietre.">`;
+}
+export const ascText = (state) => { const n = ascCount(state); return n ? `Ascesa ${roman(n)}` : ''; };

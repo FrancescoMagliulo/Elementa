@@ -35,7 +35,7 @@ export function playBattle(f) {
     root.innerHTML = `
       <div class="b-top"><div class="b-title">${esc(f.title)}</div>
         <div class="b-ctl"><button type="button" data-b="1" class="on">×1</button><button type="button" data-b="2">×2</button><button type="button" data-b="4">×4</button>
-        <button type="button" data-b="skip" class="skip">Salta â–¸â–¸</button></div></div>
+        <button type="button" data-b="skip" class="skip">Salta ▸▸</button></div></div>
       <div class="b-field">
         <div class="b-enemies n${f.enemies.length}">${enemies}</div>
         <div class="b-vs">⚔</div>

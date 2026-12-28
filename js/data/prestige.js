@@ -21,3 +21,20 @@ export const mineStartLevel = (lv) => 1 + Math.floor(lv / 2);
 export function starFormula({ bossBest, portals, tower, mythics, count }) {
   return Math.max(10, 15 + 2 * bossBest + 4 * portals + Math.floor(tower / 2) + 3 * mythics + 5 * count);
 }
+
+// ---- Ascesa (v0.10): chi rinasce è un "pro player" e lo mostra ovunque con un emblema, un numero romano e una cornice dorata ----
+export const ASC_TIERS = [
+  { from: 1, img: 'asc_1', name: 'Ascendente', color: '#c08a4a' },
+  { from: 2, img: 'asc_2', name: 'Argentato', color: '#cfd8e6' },
+  { from: 3, img: 'asc_3', name: 'Dorato', color: '#f0cf7e' },
+  { from: 5, img: 'asc_4', name: 'Platino', color: '#fff2c4' },
+  { from: 7, img: 'asc_5', name: 'Cosmico', color: '#7fb8ff' },
+  { from: 10, img: 'asc_6', name: 'Fenice', color: '#ffb36b' },
+];
+export const ascTier = (n) => [...ASC_TIERS].reverse().find((t) => n >= t.from) || null;
+export const ascImage = (n) => { const t = ascTier(n); return t ? `assets/ascension/${t.img}.webp` : null; };
+export function roman(n) {
+  const R = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = ''; let x = Math.max(0, Math.floor(n)); for (const [v, s] of R) while (x >= v) { out += s; x -= v; } return out;
+}
+export const nextTierAt = (n) => { const t = ASC_TIERS.find((x) => x.from > n); return t ? t.from : null; };

@@ -24,8 +24,8 @@ export function createScreen() {
       <div class="pick-body"><h3>${s.name} <span class="role">${s.role}</span></h3>
         <p class="passive"><b>Passiva.</b> ${s.passive}</p>
         ${s.abilities.map((a) => `<p class="ability"><b>${a.name}</b> <span class="muted">(${a.lv === 1 ? 'dall’inizio' : `livello ${a.lv}`})</span> · ${a.text}</p>`).join('')}
-        <p class="ability"><b>Arma:</b> ${g.arma[0]} â†’ ${g.arma[2]} · <i>${weaponTrait(s.id).name}</i>: ${weaponTrait(s.id).text}${s.shield ? ' · <b>Usa lo scudo</b>' : ''}</p>
-        <p class="build-line">â˜… ${s.build}</p></div></button>`; }).join('') : '';
+        <p class="ability"><b>Arma:</b> ${g.arma[0]} → ${g.arma[2]} · <i>${weaponTrait(s.id).name}</i>: ${weaponTrait(s.id).text}${s.shield ? ' · <b>Usa lo scudo</b>' : ''}</p>
+        <p class="build-line">★ ${s.build}</p></div></button>`; }).join('') : '';
   let looks = '';
   if (el) {
     const lookCards = looksOf(c.element).map((l) => `

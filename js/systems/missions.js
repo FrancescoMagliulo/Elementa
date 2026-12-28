@@ -52,6 +52,7 @@ export function rescaleMissions(state, prevScale, nextScale, now = Date.now()) {
   const job = state.forge && state.forge.job;
   if (job) { const frac = (now - job.start) / job.dur; job.dur = Math.max(300, job.dur * ratio); job.start = now - frac * job.dur; }
   for (const k of Object.keys(state.bossCd || {})) if (state.bossCd[k] > now) state.bossCd[k] = now + (state.bossCd[k] - now) * ratio;
+  for (const d of (state.mine && state.mine.digs) || []) { const frac = (now - d.start) / d.dur; d.dur = Math.max(300, d.dur * ratio); d.start = now - frac * d.dur; }
   for (const m of Object.values(state.mounts.owned)) if (m.stage === 0) { const frac = (now - m.hatchStart) / m.dur; m.dur = Math.max(300, m.dur * ratio); m.hatchStart = now - frac * m.dur; }
 }
 export function slotStatus(slot, state, now = Date.now()) {
