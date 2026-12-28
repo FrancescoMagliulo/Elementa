@@ -3,7 +3,7 @@ import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL, INVENTORY_CAP } from '../
 import { ELEMENTS } from '../data/elements.js';
 import { SUBCLASSES } from '../data/classes.js';
 import { ZONES } from '../data/missions.js';
-import { TIER_NAMES, weaponTrait, shieldTrait } from '../data/gear.js';
+import { STAGE_NAMES, artStage, weaponTrait, shieldTrait } from '../data/gear.js';
 import { lookArt } from '../data/appearance.js';
 import { fmtStat, fmtDec, fmtNum } from '../core/format.js';
 import { sellValue } from '../systems/progression.js';
@@ -38,10 +38,12 @@ export function affixText(a) {
   if (a.unique) return a.text;
   return AFFIX_DEFS[a.key].text(fmtDec(a.value), a.element ? ELEMENTS[a.element].name : '');
 }
-export const deltaBadge = (d) => d > 0 ? `<span class="delta up">▲ +${fmtNum(d)}</span>` : d < 0 ? `<span class="delta down">▼ ${fmtNum(d)}</span>` : '<span class="delta eq">＝ 0</span>';
+export const deltaBadge = (d) => d > 0 ? `<span class="delta up">▲ +${fmtNum(d)}</span>` : d < 0 ? `<span class="delta down">▼ ${fmtNum(d)}</span>` : '<span class="delta eq">ï¼ 0</span>';
+// Critico e Schivata sugli oggetti sono "valore" (x10), non percentuali
+export const fmtItemStat = (k, v) => (k === 'CRT' || k === 'SCH' ? `${fmtNum(v * 10)} valore` : fmtStat(k, v));
 export function itemStatLines(state, item) {
   const mul = (1 + PLUS_BONUS * (item.plus || 0));
-  return Object.entries(item.stats).map(([k, v]) => `<li><span>${STAT_LABEL[k]}</span><b>+${fmtStat(k, v * mul)}${item.plus ? ` <small class="muted">(${fmtStat(k, v)} base)</small>` : ''}</b></li>`).join('');
+  return Object.entries(item.stats).map(([k, v]) => `<li><span>${STAT_LABEL[k]}</span><b>+${fmtItemStat(k, v * mul)}${item.plus ? ` <small class="muted">(${fmtItemStat(k, v)} base)</small>` : ''}</b></li>`).join('');
 }
 export function elementTag(state, item) {
   const els = item.hybrid || (item.element ? [item.element] : []);
@@ -52,7 +54,7 @@ export function elementTag(state, item) {
 export function traitBlock(item) {
   if (!item.sub) return '';
   const t = item.slot === 'arma' ? weaponTrait(item.sub) : item.slot === 'scudo' ? shieldTrait(item.sub) : null;
-  return `<div class="sub-tag"><b>${esc(SUBCLASSES[item.sub].name)}</b> · ${TIER_NAMES[(item.tier || 1) - 1]}${t ? `<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>` : ''}</div>`;
+  return `<div class="sub-tag"><b>${esc(SUBCLASSES[item.sub].name)}</b> · ${STAGE_NAMES[artStage(item.tier || 1) - 1]} · Qualità ${item.tier || 1}/20${t ? `<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>` : ''}</div>`;
 }
 export function itemModalHtml(state, item, where) {
   const r = RARITY_MAP[item.rarity]; const slot = SLOT_MAP[item.slot]; const src = itemImage(item); const mine = canEquip(state, item);
@@ -94,10 +96,15 @@ export function matChip(mat, have, need) {
 }
 export const allMatChips = (state) => ZONES.map((z) => matChip(z.material, state.player.materials[z.material.id] || 0)).join('');
 export const goldChip = (have, need) => `<span class="matchip gold ${need != null && have < need ? 'short' : ''}">${icon('coin')}<b>${fmtNum(have)}${need != null ? `<small>/${fmtNum(need)}</small>` : ''}</b><em>Oro</em></span>`;
-// Eroe con arma in mano e scudo. fig = { look, tier, weapon:{img,rarity}, shield:{img} }
+// Eroe con arma in mano e scudo. fig = { look, tier (forma 1-3), weapon:{img,rarity}, shield:{img} }
+// La forma evolve con il livello: 2 = aura con particelle e cerchio di rune, 3 = alone dorato, raggi e più luce.
 export function figureHtml(fig, cls = '') {
-  return `<div class="fig tier-${fig.tier || 1} ${cls}"><img class="fig-art" src="${lookArt(fig.look, fig.tier || 1)}" alt="" draggable="false">
+  const st = fig.tier || 1; const n = st === 3 ? 14 : st === 2 ? 8 : 0;
+  const parts = Array.from({ length: n }, (_, i) => `<i class="pt" style="--i:${i}"></i>`).join('');
+  return `<div class="fig tier-${st} ${cls}">${st > 1 ? '<span class="fig-halo"></span>' : ''}
+    <img class="fig-art" src="${lookArt(fig.look, st)}" alt="" draggable="false">
     ${fig.shield && fig.shield.img ? `<img class="shd" src="${fig.shield.img}" alt="" draggable="false" onerror="this.remove()">` : ''}
     ${fig.weapon && fig.weapon.img ? `<img class="wpn wr-${fig.weapon.rarity}" src="${fig.weapon.img}" alt="" draggable="false" onerror="this.remove()">` : ''}
-    ${(fig.tier || 1) > 1 ? '<span class="fig-glint"></span>' : ''}</div>`;
+    ${st > 1 ? '<span class="fig-glint"></span><span class="fig-runes"></span>' : ''}${st > 2 ? '<span class="fig-runes r2"></span>' : ''}
+    ${n ? `<span class="fig-parts">${parts}</span>` : ''}</div>`;
 }

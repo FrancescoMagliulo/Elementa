@@ -1,14 +1,14 @@
 // Schermata Missioni: postura, slot attivi, zone, nemici, boss, compagni, avvio e riscossione
 import { ZONES, ZONE_MAP, TYPE_MAP, MISSION_TYPES, BASE_OFFLINE_CAP_H } from '../../data/missions.js';
-import { ZONE_ENEMIES, ENCOUNTERS, BALANCE, enemyImage } from '../../data/enemies.js';
+import { ZONE_ENEMIES, ENCOUNTERS, BALANCE, enemyImage, mechLines } from '../../data/enemies.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { COMP_CONTEXTS, COMP_SLOT_LEVELS } from '../../data/companions.js';
 import { POINTS_PER_LEVEL } from '../../data/stats.js';
 import { computeStats, offlineCapMs } from '../../systems/stats.js';
 import { missionSlotCount, NEXT_SLOT_LEVELS } from '../../systems/progression.js';
-import { slotStatus, missionDurationMs, previewRewards, freeSlots, bossStatus } from '../../systems/missions.js';
+import { slotStatus, missionDurationMs, previewRewards, freeSlots, bossStatus, zoneLockReason } from '../../systems/missions.js';
 import { POSTURES, estimateWin } from '../../systems/combat.js';
-import { activeCompanions } from '../../systems/companions.js';
+import { activeCompanions, referencePower } from '../../systems/companions.js';
 import { RARITY_MAP } from '../../data/items.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { fmtDuration, fmtMinutes, fmtNum, fmtDec } from '../../core/format.js';
@@ -61,11 +61,16 @@ function postureCard(state) {
 function bossBlock(state, zone, locked) {
   const b = ZONE_ENEMIES[zone.id].boss; const bs = bossStatus(state, zone.id);
   const est = locked ? null : winEstimate(state, zone, 'boss');
+  const rec = referencePower(Math.min(zone.maxLv, Math.max(zone.minLv, state.player.level)) + BALANCE.bossLvOff); const mine = computeStats(state).power;
+  const lines = mechLines(b);
+  const next = zone.id === (state.zoneMax || 1) && zone.id < ZONES.length ? `<small class="gate">${icon('lock')} Sconfiggerlo apre: <b>${esc(ZONES[zone.id].name)}</b></small>` : '';
   return `<div class="boss-box"><img src="${enemyImage(zone.id, 'b')}" alt="" onerror="this.remove()">
     <div class="boss-info"><b>${esc(b.name)}</b><small><span class="el-${b.element}">${elementIcon(b.element)}</span> ${ELEMENTS[b.element].name} · Boss di zona${bs.kills ? ` · sconfitto ${bs.kills}×` : ''}</small>
       ${est != null ? winChip(est) : ''}
-      <small class="muted">Premi: XP, oro, materiali e ${bs.kills ? 'oggetti epici' : 'un oggetto <b>leggendario</b> + uno epico'}.</small></div>
-    <button type="button" class="btn btn-primary btn-sm" data-act="boss-fight" data-zone="${zone.id}" ${locked || !bs.ready ? 'disabled' : ''}>${locked ? 'Bloccato' : bs.ready ? `${icon('swords')} Sfida` : `<span data-until="${Date.now() + bs.remaining}">${fmtDuration(bs.remaining)}</span>`}</button></div>`;
+      <small class="power ${mine >= rec ? 'ok' : 'low'}">Potenza consigliata <b>${fmtNum(rec)}</b> · la tua <b>${fmtNum(mine)}</b></small>${next}</div>
+    <button type="button" class="btn btn-primary btn-sm" data-act="boss-fight" data-zone="${zone.id}" ${locked || !bs.ready ? 'disabled' : ''}>${locked ? 'Bloccato' : bs.ready ? `${icon('swords')} Sfida` : `<span data-until="${Date.now() + bs.remaining}">${fmtDuration(bs.remaining)}</span>`}</button></div>
+    <ul class="mech">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+    <p class="muted small">Premi: XP, oro, materiali e ${bs.kills ? 'oggetti epici' : 'un oggetto <b>leggendario</b> + uno epico'}.</p>`;
 }
 export function missionsScreen(state) {
   const now = Date.now(); const p = state.player; const { mods } = computeStats(state);
@@ -74,13 +79,13 @@ export function missionsScreen(state) {
   const empties = Array.from({ length: Math.max(0, free) }, () => '<div class="card slot empty-slot"><span class="muted">Slot libero · scegli una missione qui sotto</span></div>').join('');
   const nextLv = NEXT_SLOT_LEVELS.find((l) => p.level < l);
   const lockedNote = nextLv ? `<p class="hint">Un nuovo slot missione si sblocca al livello ${nextLv}.</p>` : '';
-  const zoneChips = ZONES.map((z) => { const locked = p.level < z.minLv;
+  const zoneChips = ZONES.map((z) => { const locked = !!zoneLockReason(state, z.id);
     return `<button type="button" class="zone-chip ${z.id === zone.id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-act="zone" data-zone="${z.id}">${locked ? icon('lock') : ''}<span>${z.id}</span></button>`; }).join('');
-  const zoneLocked = p.level < zone.minLv;
+  const lockWhy = zoneLockReason(state, zone.id); const zoneLocked = !!lockWhy;
   const mobs = ZONE_ENEMIES[zone.id].mobs.map((m) => `<span class="mob" data-tip-title="${esc(m.name)}" data-tip="Elemento: ${ELEMENTS[m.element].name}"><img src="${enemyImage(zone.id, m.key)}" alt="" loading="lazy" onerror="this.remove()"></span>`).join('');
   const cards = MISSION_TYPES.map((t) => {
     const r = previewRewards(zone, t, mods); const dur = missionDurationMs(t, mods, 1) / 60000; const enc = ENCOUNTERS[t.id];
-    const disabled = zoneLocked || free <= 0; const reason = zoneLocked ? `Livello ${zone.minLv}` : free <= 0 ? 'Slot pieni' : 'Avvia';
+    const disabled = zoneLocked || free <= 0; const reason = zoneLocked ? 'Bloccata' : free <= 0 ? 'Slot pieni' : 'Avvia';
     const guarantee = t.guarantee ? `<span class="chip r-${t.guarantee}">Garantito: ${RARITY_MAP[t.guarantee].name}+</span>` : '';
     const n = enc.mobs + enc.elites; const comp = COMP_CONTEXTS.includes(t.id) && activeCompanions(state, t.id).length ? `<span class="chip comp-chip">${icon('paw')} Compagno in riserva</span>` : '';
     return `<div class="card mission"><div class="mission-head"><div><b>${t.name}</b><small>${icon('clock')} ${fmtMinutes(dur)}${mods.timeRed ? ` <em>(-${fmtDec(mods.timeRed)}%)</em>` : ''}</small></div>
@@ -96,7 +101,7 @@ export function missionsScreen(state) {
     <h2 class="section-title">Zone</h2><div class="zone-chips">${zoneChips}</div>
     <section class="zone-banner" style="--z1:${zone.colors[0]};--z2:${zone.colors[1]}"><h3>${esc(zone.name)}</h3><p>${esc(zone.desc)}</p>
       <div class="zone-meta"><span>Livelli ${zone.minLv}-${zone.maxLv}</span><span>${icon('gem')} ${esc(zone.material.name)}</span></div>
-      ${zoneLocked ? `<p class="warn">${icon('lock')} Raggiungi il livello ${zone.minLv} per entrare.</p>` : ''}
+      ${zoneLocked ? `<p class="warn">${icon('lock')} ${esc(lockWhy)}.</p>` : ''}
       <div class="mobs"><small class="muted">Nemici della zona</small><div class="mob-row">${mobs}</div></div>
       ${bossBlock(state, zone, zoneLocked)}</section>${cards}`;
 }
@@ -141,7 +146,7 @@ export function bossResultHtml(res) {
     <p class="hint">Consigli: distribuisci tutti i punti statistica, potenzia l’equipaggiamento nella Forgia, prova la postura difensiva, schiera un compagno o sfrutta il vantaggio elementale.</p>
     <button type="button" class="btn btn-primary btn-block" data-act="close-modal">Continua</button>`;
   return `<h3 class="center">${esc(zone.boss)} sconfitto!</h3><p class="muted center">${res.firstKill ? 'Prima vittoria su questo boss: ricompensa leggendaria.' : 'Il boss tornerà a sfidarti dopo il riposo.'}</p>
-    ${fightSummary({ wins: 1, losses: 0, fight: res.fight, companionUsed: res.companionUsed })}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}${unlocksOf(res).map((u) => `<div class="unlock">${esc(u)}</div>`).join('')}
+    ${fightSummary({ wins: 1, losses: 0, fight: res.fight, companionUsed: res.companionUsed })}${res.unlockedZone ? `<div class="unlock zone">Nuova zona aperta: ${esc(ZONE_MAP[res.unlockedZone].name)}${res.levelTo < ZONE_MAP[res.unlockedZone].minLv ? ` (serve il livello ${ZONE_MAP[res.unlockedZone].minLv})` : ''}</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}${unlocksOf(res).map((u) => `<div class="unlock">${esc(u)}</div>`).join('')}
     <div class="reward-big"><div><small>Esperienza</small><b>+${fmtNum(res.xp)}</b></div><div><small>Oro</small><b>+${fmtNum(res.gold)}</b></div>
       <div><small>${esc(res.materialName)}</small><b>+${fmtNum(res.mats)}</b></div></div>${lootBlock(res)}
     <button type="button" class="btn btn-primary btn-block" data-act="close-modal">Continua</button>`;

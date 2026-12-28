@@ -12,7 +12,7 @@ export const SUBCLASSES = {
       { name: 'Tempesta Statica', lv: 15, cd: 4, fx: 'storm', hits: 'all', mult: 0.5, stun: 0.25, text: 'Colpisce tutti i nemici al 50% con il 25% di probabilità di stordirli (non i boss).' },
       { name: 'Ira del Cielo', lv: 30, cd: 6, fx: 'bolt-big', hits: 1, mult: 2.6, sureCrit: true, pierce: 0.2, text: 'Un fulmine devastante: 260% di danno, sempre critico, ignora il 20% della Difesa.' }] },
   falco: { id: 'falco', element: 'aria', name: 'Falco', role: 'Schivata e velocità',
-    passive: 'Schivata +10%.', mods: { flatSCH: 10 },
+    passive: 'Schivata +100 valore.', mods: { flatSCH: 10 },
     focus: { VEL: 3, SCH: 3, CRT: 2, ATK: 2 }, build: 'Colpisci per primo e fatti mancare: Velocità e Schivata, con un po’ di Critico.',
     abilities: [
       { name: 'Picchiata', lv: 1, cd: 3, fx: 'dash', hits: 1, mult: 1, pierce: 0.3, execute: true, text: 'Ignora il 30% della Difesa; doppio colpo se il bersaglio ha meno del 30% di Vita.' },

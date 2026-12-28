@@ -26,12 +26,12 @@ export function playerUnit(state, posture = 'bil') {
   const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass).combat : {};
   const sht = sh && sh.sub === p.subclass && shieldTrait(p.subclass) ? shieldTrait(p.subclass).combat : {};
   return { id: 'p', side: 'p', name: p.name, element: p.element, lvl: p.level, sub: p.subclass, abils: abilitiesFor(p.subclass, p.level),
-    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht };
+    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht, posture };
 }
 export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
   const r = ENEMY_ROLES[def.role]; const B = BALANCE; const elite = kind === 'elite'; const g = (1 + lvl * B.grow) * (B.zoneMul[zoneId - 1] || 1);
   const hp = Math.round((B.hpBase + B.hpLvl * lvl * g) * r.hp * power * (elite ? B.eliteHp : 1));
-  return { id: `e${idx}`, side: 'e', name: def.name, element: def.element, lvl, kind, boss: kind === 'boss', heavy: def.heavy, role: def.role,
+  return { id: `e${idx}`, side: 'e', name: def.name, element: def.element, lvl, kind, boss: kind === 'boss', mech: def.mech || null, role: def.role,
     maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1), def: (B.defBase + B.defLvl * lvl * g) * r.def,
     vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key), bk: `${zoneId}_${def.key}` };
 }
@@ -44,7 +44,10 @@ export function buildEncounter(zone, typeId, playerLevel) {
 }
 export function buildBoss(zone, playerLevel) {
   const lvl = clamp(playerLevel, zone.minLv, zone.maxLv) + BALANCE.bossLvOff;
-  return { level: lvl, units: [enemyUnit(ZONE_ENEMIES[zone.id].boss, lvl, BALANCE.bossPower, 'boss', 0, zone.id)] };
+  const data = ZONE_ENEMIES[zone.id]; const boss = data.boss; const sm = boss.mech && boss.mech.summon;
+  const mobDef = sm ? data.mobs.find((x) => x.key === sm.mob) || data.mobs[0] : null;
+  return { level: lvl, units: [enemyUnit(boss, lvl, BALANCE.bossPower * (BALANCE.bossZoneScale[zone.id - 1] || 1), 'boss', 0, zone.id)],
+    summon: mobDef ? (n) => enemyUnit(mobDef, lvl, BALANCE.summonPower, 'mob', 10 + n, zone.id) : null };
 }
 export const unitMeta = (u) => ({ id: u.id, name: u.name, element: u.element, img: u.img || null, maxHp: u.maxHp, lvl: u.lvl, kind: u.kind || 'hero', bk: u.bk || null });
 export function heroMeta(state, hero) {
@@ -55,15 +58,15 @@ export function heroMeta(state, hero) {
 }
 export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true, weapon: { kind: WEAPON_KIND[u.sub] || 'slash' } });
 
-export function simulate(player, enemies, { log = false, maxActions = 240, companions = [] } = {}) {
+export function simulate(player, enemies, { log = false, maxActions = 300, companions = [], summon = null } = {}) {
   const mk = (u) => ({ ...u, hp: u.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: {}, st: {}, acts: 0, wt: u.wt || {}, sht: u.sht || {} });
   const P = mk(player); const Q = companions.map(mk); let H = P; let companionUsed = false;
   const E = enemies.map((e) => ({ ...e, hp: e.maxHp, shield: 0, gauge: 0, st: {}, acts: 0 }));
-  const units = [P, ...E]; const ev = [];
+  const units = [P, ...E]; const ev = []; let summonN = 0;
   const snap = () => { const hp = {}; const sh = {}; for (const u of units) { hp[u.id] = u.hp; sh[u.id] = Math.round(u.shield || 0); } return { hp, sh, cur: H.id }; };
   const push = (o) => { if (log) ev.push({ ...o, ...snap() }); };
   const effVel = (u) => u.vel * (u.st.haste > 0 ? 1.2 : 1) * (u.st.slow > 0 ? 0.7 : 1);
-  const effCrt = (u) => u.crt + (u.st.haste > 0 ? 10 : 0);
+  const effCrt = (u) => u.crt + (u.st.haste > 0 ? 6 : 0);
   const alive = () => E.filter((e) => e.hp > 0);
   const healPct = (u) => 1 + ((u.mods && u.mods.healPct) || 0) / 100;
   function heal(u, amt, label) { const before = u.hp; u.hp = Math.min(u.maxHp, u.hp + amt); if (u.hp > before) push({ k: 'heal', a: u.id, amt: u.hp - before, abil: label }); }
@@ -73,19 +76,38 @@ export function simulate(player, enemies, { log = false, maxActions = 240, compa
     let dm = a.atk * mult * (1 - defv / (defv + 100 + 10 * a.lvl)) * elementMul(a.element, d.element) * (a.dmgMul || 1) * randRange(0.9, 1.1);
     if (a.mods) dm *= 1 + (a.mods.elemDmg[a.element] || 0) / 100;
     if (d.mods && d.mods.dmgRed) dm *= 1 - d.mods.dmgRed / 100;
+    if (d.mech && d.mech.weak && a.element === d.mech.weak) dm *= BALANCE.weakBonus;
+    if (o.charged && d.posture === 'dif') dm *= BALANCE.guardCharged;
     const crit = !!o.sureCrit || rand() * 100 < effCrt(a); if (crit) dm *= a.crd / 100;
     const lucky = a.fort > 0 && rand() * 100 < Math.min(15, a.fort / 10); if (lucky) dm *= 1.25;
     let blocked = false; if (d.sht && d.sht.block && rand() < d.sht.block) { dm *= 0.5; blocked = true; }
     const dmg = Math.max(1, Math.round(dm));
     let absorbed = 0; if (d.shield > 0) { absorbed = Math.min(d.shield, dmg); d.shield -= absorbed; }
     d.hp = Math.max(0, d.hp - (dmg - absorbed));
-    push({ k: 'hit', a: a.id, t: d.id, d: dmg, crit, lucky, em: elementMul(a.element, d.element), abs: absorbed > 0, blocked, kill: d.hp <= 0, basic: !!o.basic, heavy: !!o.heavy, combo: !!o.combo });
+    push({ k: 'hit', a: a.id, t: d.id, d: dmg, crit, lucky, em: elementMul(a.element, d.element), abs: absorbed > 0, blocked, kill: d.hp <= 0, basic: !!o.basic, heavy: !!o.heavy, combo: !!o.combo,
+      weak: !!(d.mech && d.mech.weak && a.element === d.mech.weak) });
+    if (d.boss && d.hp <= 0) { for (const x of E) if (x !== d && x.hp > 0) x.hp = 0; push({ k: 'phase', text: 'I servitori svaniscono' }); }
+    else if (d.mech) checkPhases(d);
     if (a.mods && a.mods.slowChance && d.hp > 0 && rand() * 100 < a.mods.slowChance) { d.st.slow = 2; push({ k: 'status', t: d.id, text: 'Rallentato' }); }
     if (d.sht && d.hp > 0) {
       if (d.sht.chill && a.side === 'e' && rand() < d.sht.chill) { a.st.slow = 2; push({ k: 'status', t: a.id, text: 'Rallentato dalla brina' }); }
       if (d.sht.thorn) heal(d, d.maxHp * d.sht.thorn * healPct(d), 'Corteccia');
     }
     return { dmg, crit };
+  }
+  function doSummon(b, sm) {
+    if (!summon) return; const made = [];
+    for (let i = 0; i < sm.count; i++) {
+      if (E.filter((x) => x.hp > 0 && !x.boss).length >= BALANCE.maxSummons) break;
+      const u = summon(summonN++); const un = { ...u, hp: u.maxHp, shield: 0, gauge: 400, st: {}, acts: 0 };
+      E.push(un); units.push(un); made.push(un);
+    }
+    if (made.length) push({ k: 'summon', by: b.id, text: `${b.name} evoca ${made.length > 1 ? 'dei servitori' : 'un servitore'}!`, units: made.map((u) => ({ id: u.id, name: u.name, element: u.element, img: u.img, maxHp: u.maxHp, lvl: u.lvl, kind: 'mob', bk: u.bk })) });
+  }
+  function checkPhases(b) {
+    const m = b.mech; const r = b.hp / b.maxHp; b.done = b.done || {};
+    if (m.summon) for (const t of m.summon.at) if (!b.done[`m${t}`] && r <= t) { b.done[`m${t}`] = 1; doSummon(b, m.summon); }
+    if (m.shield) for (const t of m.shield.at) if (!b.done[`s${t}`] && r <= t) { b.done[`s${t}`] = 1; b.shield = (b.shield || 0) + b.maxHp * m.shield.pct; push({ k: 'shield', a: b.id, amt: Math.round(b.shield) }); push({ k: 'phase', text: `${b.name} si copre con uno scudo!` }); }
   }
   function ctrl(ab, t) {
     if (ab.stun && !t.boss && rand() < ab.stun) { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Stordito' }); }
@@ -131,7 +153,18 @@ export function simulate(player, enemies, { log = false, maxActions = 240, compa
     if (e.st.stun) { delete e.st.stun; push({ k: 'skip', a: e.id }); return; }
     if (e.st.slow > 0) e.st.slow -= 1;
     e.acts += 1;
-    if (e.boss && e.acts % 3 === 0) { push({ k: 'cast', a: e.id, abil: e.heavy, fx: 'heavy', tg: [H.id] }); strike(e, H, 1.8, { heavy: true }); } else strike(e, H, 1);
+    const x = e.mech;
+    if (x) {
+      if (x.enrage && !e.enraged && e.acts > x.enrage.after) { e.enraged = true; e.atk *= BALANCE.enrageAtk; e.vel *= BALANCE.enrageVel; push({ k: 'phase', text: `${e.name} va in furia!`, fx: 'enrage', a: e.id }); }
+      if (x.regen && e.hp < e.maxHp) { const before = e.hp; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * x.regen); push({ k: 'heal', a: e.id, amt: Math.round(e.hp - before) }); }
+      const ch = x.charge;
+      if (ch) {
+        const r = e.acts % ch.every;
+        if (r === ch.every - 2) { e.charging = true; push({ k: 'telegraph', a: e.id, text: ch.name }); return; }
+        if (r === ch.every - 1 && e.charging) { e.charging = false; push({ k: 'cast', a: e.id, abil: ch.name, fx: 'heavy', tg: [H.id] }); strike(e, H, ch.mult, { heavy: true, charged: true }); return; }
+      }
+    }
+    strike(e, H, 1);
   }
   push({ k: 'start' });
   let actions = 0;
@@ -154,6 +187,6 @@ export function simulate(player, enemies, { log = false, maxActions = 240, compa
 }
 export function estimateWin(state, zone, typeId, posture, n = 20) {
   const hero = playerUnit(state, posture); const comps = activeCompanions(state, typeId); let w = 0;
-  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level); if (simulate(hero, enc.units, { companions: comps }).win) w++; }
+  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level); if (simulate(hero, enc.units, { companions: comps, summon: enc.summon }).win) w++; }
   return Math.round((w / n) * 100);
 }

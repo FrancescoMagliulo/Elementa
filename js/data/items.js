@@ -32,8 +32,8 @@ export const RARITY_MAP = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
 export const AFFIX_DEFS = {
   pctATK: { lo: 3, hi: 8, text: (v) => `+${v}% Attacco` }, pctVIT: { lo: 3, hi: 8, text: (v) => `+${v}% Vita` },
   pctDEF: { lo: 3, hi: 8, text: (v) => `+${v}% Difesa` }, pctVEL: { lo: 2, hi: 5, text: (v) => `+${v}% Velocità` },
-  flatCRT: { lo: 1, hi: 3, text: (v) => `+${v}% Critico` }, flatCRD: { lo: 4, hi: 10, text: (v) => `+${v}% Danno critico` },
-  flatSCH: { lo: 1, hi: 3, text: (v) => `+${v}% Schivata` }, flatFOR: { lo: 2, hi: 6, text: (v) => `+${v} Fortuna` },
+  flatCRT: { lo: 1, hi: 3, text: (v) => `+${Math.round(parseFloat(String(v).replace(',', '.')) * 10)} valore Critico` }, flatCRD: { lo: 4, hi: 10, text: (v) => `+${v}% Danno critico` },
+  flatSCH: { lo: 1, hi: 3, text: (v) => `+${Math.round(parseFloat(String(v).replace(',', '.')) * 10)} valore Schivata` }, flatFOR: { lo: 2, hi: 6, text: (v) => `+${v} Fortuna` },
   timeRed: { lo: 1, hi: 3, text: (v) => `-${v}% tempo missioni` }, goldPct: { lo: 3, hi: 10, text: (v) => `+${v}% oro` },
   xpPct: { lo: 3, hi: 10, text: (v) => `+${v}% esperienza` }, matPct: { lo: 3, hi: 10, text: (v) => `+${v}% materiali` },
   elemDmg: { lo: 3, hi: 8, text: (v, el) => `+${v}% danno ${el}` },

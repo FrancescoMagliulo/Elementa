@@ -1,45 +1,44 @@
 # Progetto Elementa — nota di continuità (NON va caricata su GitHub)
 
-**Stato:** v0.5.0 · "Abilità, equipaggiamento unico, compagni, cavalcature e Archivio". Online su GitHub Pages (repository `Elementa`).
+**Stato:** v0.6.0 · "Livello 100, zone 6-10 e boss con meccaniche". Online su GitHub Pages (repository `Elementa`), caricato con GitHub Desktop.
 
-## Decisioni confermate dall'utente
-- Dark fantasy epico; scontri automatici con replay; PvP asincrono e gilde con scambi limitati (fasi 5-6); backend Supabase dalla Fase 4.
-- 4 punti statistica per livello. Oggetti dell'elemento del personaggio: sintonia +10%.
-- **Loot filtrato**: fino al livello 30 cade solo equipaggiamento della PROPRIA sottoclasse; dopo il 30 il 25% dei pezzi unici è di altre sottoclassi (conta per l'Archivio e per gli scambi di gilda, non si può equipaggiare).
-- **Equipaggiamento unico per sottoclasse**: arma, armatura (e elmo, da fare). Guanti, stivali, amuleto, anello, reliquia sono condivisi. **Scudi** solo per Guardiano, Druido e Gelo (slot extra).
-- **Compagni**: sbloccati al livello 30 (2° posto al 40); subentrano solo DOPO la morte dell'eroe (mai insieme), una volta per scontro, in boss/Incursioni/Spedizioni (dungeon e Torre da fare). **Cavalcature** sempre con l'eroe.
-- **Grande Archivio** con bonus a gradini ogni 10% di un capitolo. Eroe che indossa l'equipaggiamento: strade A+B (3 versioni dell'eroe per aspetto + arma in mano, anche nel replay); la C (personaggio a strati) solo se il gioco funziona.
+## Come ripartire se la cartella di lavoro si azzera
+L'utente non può allegare lo ZIP né 300 file. Si usa un unico file di testo con il codice (esclusi le immagini). Comando PowerShell (da incollare in PowerShell, anche da qualsiasi cartella):
+```
+$src = Join-Path $env:USERPROFILE 'OneDrive - MMI\Documenti\GitHub\Elementa'; $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'elementa_codice.txt'; Get-ChildItem $src -Recurse -File | Where-Object { $_.Extension -in '.js','.css','.html','.json' -and $_.FullName -notmatch '\\\.git\\' } | ForEach-Object { "=== FILE: " + $_.FullName.Substring($src.Length + 1) + " ===" ; Get-Content $_.FullName -Raw } | Out-File $out -Encoding utf8
+```
+Il file ha intestazioni `=== FILE: percorso ===`; sono 60 file di codice (~600 KB). Le immagini si rigenerano dagli originali (fogli di sprite) che restano nella conversazione: script di elaborazione = process_assets.py (key del fondo magenta, ritaglio a griglia).
+Attenzione: il file va letto come UTF-8 con BOM e può avere caratteri accentati "doppi" (Ã…): si riparano ricodificando cp1252→utf-8.
 
-## Novità v0.5.0
-- **Abilità**: 3 per sottoclasse (livello 1, 15, 30), usate in automatico (la più forte pronta). 27 abilità, ognuna con il suo effetto grafico disegnato in codice (js/ui/fx.js, 27 effetti: fulmini, onde, ghiaccio, rovi, crepe, piume, note musicali…). Arma in mano con oscillazione nel replay; tremolio sui critici.
-- **Armi con carattere** (js/data/gear.js, WEAPON_TRAITS): Rapida (colpi doppi), Pesante (stordisce, più lenta), Perforante, Rigogliosa (cura), ecc. Scudi: Blocco, Corteccia, Brina.
-- **Equipaggiamento illustrato**: 27 armi + 27 armature (9 sottoclassi × 3 livelli: Iniziato/Veterano/Leggendario, per ilvl <20 / 20-39 / 40+) + 9 scudi → assets/gear/<sottoclasse>_<slot>_t<1-3>.webp.
-- **Cavalcature** (js/systems/mounts.js, data/mounts.js): uovo al livello 20, si schiude in 60 min, evolve al 30 e al 40 (Grifone/Cinghiale/Ippocampo, 9 illustrazioni in assets/mounts). Bonus sempre attivi. Si vede nel replay accanto all'eroe.
-- **Compagni** (js/systems/companions.js): 9 compagni (uno per sottoclasse), reclutamento 3000 oro + 30 Polvere di Sole Nero, forza 50% di un eroe epico, livello = eroe -2.
-- **Imprese e obiettivi** (js/systems/feats.js): 3 obiettivi giornalieri + bonus; 15 imprese a 3 gradi.
-- **Grande Archivio** (js/systems/archive.js, livello 15): 7 capitoli (armi, armature, scudi, accessori, bestiario, cavalcature e compagni, aspetti), bonus permanenti a gradini + XP riscuotibile, 4 traguardi globali (25/50/75/100%).
-- Scheda Altro ora è un menu (Imprese, Archivio, Compagni e cavalcature, Impostazioni). Toccare "Altro" riporta al menu.
-- Eroe: nuova scheda Abilità, scudo come 9° slot, arma e scudo sovrapposti all'immagine, cornice/bagliore che cambia col set (livello 2 e 3).
+## Decisioni confermate
+- Livello massimo **100** poi **Rinascita** (prestigio); Torre infinita e dungeon con oggetti leggendari "ogni tot".
+- **Niente "determinazione"**: il gioco deve essere difficile e richiedere strategia e statistiche giuste.
+- **Critico max 50% e Schivata max 40%, "a valore"** (stile Shakes & Fidget): la percentuale = tetto × valore / (valore + 250 + 10 × livello). A parità di valore scende salendo di livello, quindi bisogna continuare a investire. Gli oggetti mostrano "valore" (x10 rispetto alle vecchie %).
+- Armi e armature con **un livello di qualità ogni 5 livelli** (20 qualità fino al 100), raggruppate in 5 stadi illustrati (1-3, 4-7, 8-11, 12-15, 16-20 → Iniziato, Veterano, Eroico, Ancestrale, Divino). **Ogni versione porta 2 nuovi stadi illustrati.**
+- Le zone successive si aprono battendo il boss della precedente (state.zoneMax). I salvataggi vecchi mantengono le zone 1-5 già raggiunte.
+- Compagni: livello 30, subentrano solo dopo la morte dell'eroe. Cavalcature sempre con l'eroe. Archivio a gradini. Scudi per Guardiano, Druido, Gelo. Equipaggiamento di sottoclasse solo per arma, armatura (e scudo); elmo unico ancora da fare. Gli oggetti di altre sottoclassi cadono dopo il livello 30 (25%).
+- Strade A+B per l'eroe: 3 forme per aspetto + arma in mano (anche nel replay). La C (personaggio a strati) solo se il gioco funziona.
+- Pietre della Miniera che FALLISCONO: chi fallisce **perde le pietre usate** (non scende di grado).
 
-## Cosa NON è ancora fatto (da concordare)
-1. **3 versioni illustrate dell'eroe** (base/avanzata/epica) per i 15 aspetti: per ora il cambio di set si vede con bagliori e colori (codice). Le immagini vere vanno in assets/characters/<id>_t2.webp e _t3.webp e l'id va aggiunto a TIER_ART in data/appearance.js.
-2. **Elmo unico per sottoclasse** (27 illustrazioni): l'elmo è ancora condiviso.
-3. Dungeon a piani e Torre infinita (i compagni ci intervengono già, per ora solo in boss, Incursioni e Spedizioni).
-4. Più illustrazioni per i pezzi condivisi (guanti, stivali, gioielli, reliquie), compagni con aspetto proprio (ora usano gli aspetti esistenti).
-5. Bilanciamento definitivo (usare la stima di vittoria % in Missioni e segnalare dove ci si annoia o si resta bloccati). Strumenti di test (Velocità ×10/×60/×600) da rimuovere prima della pubblicazione.
+## Novità v0.6.0
+- Livello 100; curva XP più lenta: xpToNext = 60·L^1.5·(1+L/20) (liv.50 ≈ 74.000, liv.100 ≈ 360.000). 4° slot missione al 50.
+- **Zone 6-10** con 15 nemici nuovi + 5 boss illustrati: Deserto delle Ossa, Foresta di Cristallo, Fucine Infernali, Cittadella dei Cieli Caduti, Trono dell'Eclissi; 5 materiali nuovi (+ "minerale" per la Miniera, già in assets/materials).
+- **Boss con meccaniche** (js/data/enemies.js, campo mech): attacco caricato annunciato un turno prima (la postura difensiva lo riduce del 30%), evocazioni a soglie di vita, scudi, furia, rigenerazione, debolezza elementale (+25%). Nel replay: avviso rosso, servitori che arrivano, banner di fase. Nella scheda Missioni: meccaniche elencate, Potenza consigliata (referencePower) vs la tua.
+- **Eroe animato**: respira, l'arma oscilla e brilla (per rarità), tocca l'eroe per far partire un colpo con scintille. **3 forme per livello** (Novizio 1-33, Campione 34-66, Leggenda 67+): per ora con effetti in codice (alone, particelle, cerchio di rune). Le illustrazioni vere per forma (assets/characters/<id>_t2.webp, _t3.webp + id in TIER_ART di data/appearance.js) sono il prossimo passo: servono 30 immagini (10 fogli da 3 personaggi).
+- **Equipaggiamento**: 2 nuovi stadi (Ancestrale, Divino) per 9 armi, 9 armature, 3 scudi (assets/gear/<sottoclasse>_<slot>_t4/t5.webp). L'immagine segue lo stadio; la "Qualità N/20" è nel dettaglio oggetto.
+- Bilanciamento (simulazioni, equipaggiamento medio / buono): Incursione ~45-50% / 60-70%; boss ~25-40% / 40-50%. Parametri: BALANCE (zoneMul, bossZoneScale…) in data/enemies.js.
 
-## Bilanciamento attuale (simulazioni)
-Equipaggiamento medio (1 prova per slot): Incursione ~50-80% di vittorie, boss ~25-45%. Equipaggiamento buono: 70-95% e 35-65%. Con un compagno schierato +10-30 punti. Parametri: BALANCE/ENCOUNTERS in js/data/enemies.js (zoneMul per zona), COMP_POWER in data/companions.js.
+## Prossime versioni (concordate)
+- **0.7**: Miniera (dal livello ~40, livelli 1-20, produce pietre anche offline), 8 pietre (una per statistica) in 8 gradi, fusione di 3 pietre uguali in una di grado superiore con probabilità legata al livello della miniera, incastonatura con 0-3 incavi per rarità; **Torre infinita** (boss ogni 10 piani, leggendario garantito). Nuove grafiche: 8 gemme + miniera + 2 stadi di equipaggiamento.
+- **0.8**: **Dungeon** a percorso con compagni (leggendario a ogni completamento, limite giornaliero), **Rinascita**, elmi unici per sottoclasse, 2 stadi di equipaggiamento in più.
+- Poi: salvataggio cloud (Supabase), gilde, PvP, audio.
 
-## File del progetto
+## File del progetto (~300 con le immagini)
 index.html, manifest.json, sw.js · css/: theme, components, extras, battle, animations · js/main.js
 js/core: version, events, rng, format, storage, state · js/data: elements, classes, items, gear, missions, appearance, stats, enemies, art, companions, mounts, achievements
 js/systems: progression, stats, allocation, loot, combat, missions, forge, companions, mounts, archive, feats, acquire, track
 js/ui: app, actions, components, dom, icons, itemart, pwa, tooltip, uistate, battle, fx · js/ui/screens: create, customize, hero, missions, forge, inventory, more, feats, archive, team
-assets/: icons (4), characters (30), items (40), gear (63), enemies (20), materials (6), mounts (9)
+assets/: icons (4), characters (30), items (40), gear (105), enemies (40), materials (12), mounts (9)
 
 ## Per ogni nuova versione
-Cambiare VERSION in js/core/version.js **e** in sw.js (devono coincidere). L'elenco FILES nello script di controllo di index.html va aggiornato quando si aggiungono file nuovi (lo fa lo script di build).
-
-## Da ricordare
-- Il sistema azzera spesso la cartella di lavoro: la nota e lo ZIP più recente servono per ripartire. Caricare su GitHub trascinando le cartelle intere (o con GitHub Desktop).
+Cambiare VERSION in js/core/version.js **e** in sw.js (devono coincidere). Aggiornare l'elenco FILES nello script di controllo di index.html quando si aggiungono file.

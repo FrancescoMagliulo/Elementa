@@ -17,11 +17,14 @@ const ROADMAP = [
   ['2', 'Forgia', 'Forgiatura, potenziamento +1…+10, riforgiatura, fusione ibrida, smantellamento', true],
   ['3', 'Combattimento PvM', 'Scontri automatici con replay e boss di zona', true],
   ['3+', 'Abilità, equipaggiamento unico, compagni', '3 abilità per sottoclasse con effetti unici, armi e armature di sottoclasse, scudi, compagni e cavalcature', true],
+  ['4', 'Livello 100 e zone 6-10', 'Dieci zone con 10 boss a meccaniche (fasi, evocazioni, attacchi caricati), zone sbloccate dai boss, Critico e Schivata a valore, 20 livelli di qualità dell’equipaggiamento', true],
   ['3++', 'Imprese e Grande Archivio', 'Obiettivi giornalieri, imprese a gradi, album di collezione con bonus', true],
-  ['4', 'Account e cloud', 'Login e salvataggio online (Supabase)', false],
-  ['5', 'Gilde', 'Creazione, magazzino, scambi, boss di gilda', false],
-  ['6', 'PvP e guerre', 'Arena, guerre tra gilde, stagioni', false],
-  ['7', 'Rinascita', 'Prestigio, dungeon e Torre, rifinitura grafica e audio', false],
+  ['5', 'Miniera e pietre', 'Estrai pietre, potenziale e incastonale nell’equipaggiamento (possono fallire)', false],
+  ['6', 'Torre infinita e dungeon', 'Piani a boss con leggendari ogni tot, dungeon a percorso con compagni', false],
+  ['7', 'Account e cloud', 'Login e salvataggio online (Supabase)', false],
+  ['8', 'Gilde', 'Creazione, magazzino, scambi, boss di gilda', false],
+  ['9', 'PvP e guerre', 'Arena, guerre tra gilde, stagioni', false],
+  ['10', 'Rinascita', 'Prestigio, rifinitura grafica e audio', false],
 ];
 export function teamBadge(state) {
   let n = canClaimFirstEgg(state) ? 1 : 0;

@@ -4,7 +4,7 @@ import { SUBCLASSES } from '../../data/classes.js';
 import { SLOTS } from '../../data/items.js';
 import { STAT_KEYS, STAT_INFO, POINTS_PER_LEVEL, fmtPerPoint } from '../../data/stats.js';
 import { lookOf, lookFace, auraColor } from '../../data/appearance.js';
-import { TIER_NAMES, heroTier, hasShield, weaponTrait } from '../../data/gear.js';
+import { HERO_FORMS, HERO_FORM_LEVELS, heroTier, hasShield, weaponTrait } from '../../data/gear.js';
 import { itemImage, mountImage } from '../../data/art.js';
 import { MOUNTS, EGG_LEVEL } from '../../data/mounts.js';
 import { computeStats, describeMods } from '../../systems/stats.js';
@@ -28,6 +28,7 @@ function tipFor(stat, sub, recommended) {
   const info = STAT_INFO[stat];
   const lines = [info.desc, `Ogni punto: ${fmtPerPoint(stat)}${info.cap ? ` · massimo ${info.cap}%` : ''}.`,
     info.combat ? 'Conta nella Potenza e negli scontri.' : 'Aumenta la rarità del bottino e dà colpi fortunati negli scontri.'];
+  if (info.rating) lines.push('Più sali di livello, più valore serve per la stessa percentuale: tienilo aggiornato con punti e oggetti.');
   if (recommended) lines.push(`★ Consigliata per la tua sottoclasse (${sub.name}).`);
   return lines.join('\n');
 }
@@ -42,7 +43,7 @@ function allocCard(state) {
     return `<div class="astat ${rec ? 'rec' : ''}">
       <div class="astat-main"><span class="stat-name" tabindex="0" data-tip-title="${esc(info.name)}" data-tip="${esc(tipFor(k, sub, rec))}">
           ${statIcon(k)} ${info.name}${rec ? ' <i class="star">★</i>' : ''} <i class="info">i</i></span>
-        <small>${fmtPerPoint(k)} a punto · assegnati ${p.alloc[k] || 0}${capped ? ' · <em class="max">MAX</em>' : ''}</small></div>
+        <small>${fmtPerPoint(k)} a punto · assegnati ${p.alloc[k] || 0}${info.rating ? ` · valore ${fmtNum(base[`${k}v`])}` : ''}${capped ? ' · <em class="max">MAX</em>' : ''}</small></div>
       <div class="astat-val"><b>${fmtStat(k, base[k])}</b>${d ? `<em class="gain">→ ${fmtStat(k, after[k])}</em>` : ''}</div>
       <div class="astat-ctl">
         <button type="button" class="pm" data-act="stat-sub" data-stat="${k}" ${d ? '' : 'disabled'} aria-label="Togli un punto a ${info.name}">−</button>
@@ -95,11 +96,12 @@ export function heroScreen(state) {
   ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">★ Hai ${toSpend} punti statistica da distribuire</button>` : ''}
   <section class="doll-stage el-${el.id}" style="--aura:${aura}">
     <div class="doll-col">${LEFT.map((id) => dollSlot(state, id)).join('')}</div>
-    <div class="doll-char tier-${tier}">${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
-      <div class="plate"><b>${esc(p.name)}</b><small>${look.label} · Set ${TIER_NAMES[tier - 1]}</small></div></div>
+    <div class="doll-char tier-${tier}" data-act="hero-swing" title="Tocca per mostrare l’arma">${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
+      <div class="plate"><b>${esc(p.name)}</b><small>${look.label} · Forma ${HERO_FORMS[tier - 1]}</small></div></div>
     <div class="doll-col">${RIGHT.map((id) => dollSlot(state, id)).join('')}</div></section>
   ${hasShield(p.subclass) ? `<div class="doll-extra">${dollSlot(state, 'scudo')}</div>` : ''}
   <div class="doll-tools"><button type="button" class="btn btn-ghost btn-sm" data-act="customize">${icon('brush')} Personalizza aspetto</button></div>
+  <p class="hint center">Forma dell’eroe: <b>${HERO_FORMS[tier - 1]}</b>${tier < 3 ? ` · prossima evoluzione al livello ${HERO_FORM_LEVELS[tier]}` : ' · forma massima'}</p>
   ${mountChip}
   <p class="hint">Gli oggetti del tuo elemento (${el.name}) ricevono <b>+10%</b> alle statistiche: sintonia.${wt ? ` L’arma <b>${esc(wt.name)}</b>: ${esc(wt.text)}.` : ''}</p>
   ${abilitiesCard(state)}

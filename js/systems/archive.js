@@ -1,7 +1,7 @@
 // Grande Archivio: collezione di equipaggiamento, nemici, alleati e aspetti. Bonus a gradini ogni 10% di un capitolo.
 import { SLOTS, itemNameIndex } from '../data/items.js';
 import { SUB_IDS, SUBCLASSES } from '../data/classes.js';
-import { SUB_GEAR, SHIELD_SUBS, gearName, TIER_NAMES } from '../data/gear.js';
+import { SUB_GEAR, SHIELD_SUBS, gearName, TIER_NAMES, artStage, STAGE_STARTS } from '../data/gear.js';
 import { ZONE_ENEMIES } from '../data/enemies.js';
 import { MOUNTS } from '../data/mounts.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -15,7 +15,7 @@ export const STEP = 10; // un gradino ogni 10%
 let CH = null;
 export function chapters() {
   if (CH) return CH;
-  const gearEntries = (slot, subs) => subs.flatMap((s) => [1, 2, 3].map((t) => ({ key: `${slot}:${s}:${t}`, name: gearName(s, slot, t), sub: `${SUBCLASSES[s].name} · ${TIER_NAMES[t - 1]}`, img: gImg(s, slot, t) })));
+  const gearEntries = (slot, subs) => subs.flatMap((s) => STAGE_STARTS.map((tr, i) => ({ key: `${slot}:${s}:${i + 1}`, name: gearName(s, slot, tr), sub: `${SUBCLASSES[s].name} · ${TIER_NAMES[i]}`, img: gImg(s, slot, tr) })));
   const acc = ['elmo', 'guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].flatMap((slot) => SLOTS.find((x) => x.id === slot).names.map((n, i) => ({ key: `${slot}:${i}`, name: n, sub: SLOTS.find((x) => x.id === slot).name, img: `assets/items/${slot}_${i + 1}.webp` })));
   const beasts = Object.entries(ZONE_ENEMIES).flatMap(([z, d]) => [...d.mobs, d.boss].map((e) => ({ key: `b:${z}_${e.key}`, name: e.name, sub: e.key === 'b' ? 'Boss di zona' : `Zona ${z}`, img: enemyImage(z, e.key) })));
   const allies = [
@@ -39,7 +39,7 @@ export const overallText = (m) => Object.entries(m).map(([k, v]) => `${{ pctATK:
 
 export const discover = (state, key) => { if (key && !state.archive.found[key]) { state.archive.found[key] = 1; return true; } return false; };
 export function designKey(item) {
-  if (item.sub && item.tier) return `${item.slot}:${item.sub}:${item.tier}`;
+  if (item.sub && item.tier) return `${item.slot}:${item.sub}:${artStage(item.tier)}`;
   if (['elmo', 'guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].includes(item.slot)) { const i = itemNameIndex(item); return i >= 0 ? `${item.slot}:${i}` : null; }
   return null;
 }

@@ -24,12 +24,13 @@ export function playBattle(f) {
     [f.hero, ...(f.companions || []), ...f.enemies].forEach((u) => { meta[u.id] = u; });
     root = document.createElement('div'); root.id = 'battle'; root.className = 'battle';
     root.style.setProperty('--z1', zone.colors[0]); root.style.setProperty('--z2', zone.colors[1]); root.style.setProperty('--aura', f.hero.aura || '#d4a94f');
-    const enemies = f.enemies.map((e) => `
+    const card = (e) => `
       <div class="bu enemy k-${e.kind}" data-u="${e.id}">
         ${e.kind === 'boss' ? '<span class="bu-badge boss">BOSS</span>' : e.kind === 'elite' ? '<span class="bu-badge elite">ÉLITE</span>' : ''}
         <div class="bu-art"><img src="${e.img}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg')"><span class="fb el-${e.element}">${elementIcon(e.element)}</span></div>
         <div class="bu-name"><span class="el-${e.element}">${elementIcon(e.element)}</span>${esc(e.name)} <small>Liv. ${e.lvl}</small></div>
-        <div class="hp"><i></i><em class="sh"></em><b>${fmt(e.maxHp)}/${fmt(e.maxHp)}</b></div><div class="fx"></div></div>`).join('');
+        <div class="hp"><i></i><em class="sh"></em><b>${fmt(e.maxHp)}/${fmt(e.maxHp)}</b></div><div class="fx"></div></div>`;
+    const enemies = f.enemies.map(card).join('');
     const subName = SUBCLASSES[f.hero.sub] ? SUBCLASSES[f.hero.sub].name : '';
     root.innerHTML = `
       <div class="b-top"><div class="b-title">${esc(f.title)}</div>
@@ -85,6 +86,7 @@ export function playBattle(f) {
       switch (ev.k) {
         case 'start': applyHp(ev); break;
         case 'cast': {
+          if (!isHeroSide(ev.a)) { const bu = $u(ev.a); if (bu) bu.classList.remove('charging'); }
           abilPop(ev.a, ev.abil); log(`${nm(ev.a)} usa <i>${esc(ev.abil)}</i>`, 'abil');
           const ms = playFx(ev.fx, art(ev.a), ev.tg.map((t) => art(t)));
           await sleep(Math.min(ms * 0.5, 620)); break;
@@ -102,6 +104,23 @@ export function playBattle(f) {
           await sleep(ev.kill ? 560 : (ev.basic || ev.heavy ? 300 : 230)); break;
         }
         case 'miss': flash(ev.t, 'dodge', 360); float(ev.t, 'Schivata', 'miss'); log(`${nm(ev.t)} schiva l’attacco di ${nm(ev.a)}`, 'miss'); await sleep(340); break;
+        case 'telegraph': {
+          const bu = $u(ev.a); if (bu) bu.classList.add('charging');
+          float(ev.a, '⚠ Carica!', 'warnf'); log(`<b class="foe">${esc(meta[ev.a].name)}</b> sta caricando <u>${esc(ev.text)}</u>! <span class="adv">Colpo molto forte al prossimo turno</span>`, 'abil');
+          if (!S.skipped) playFx('warn', art(ev.a), [art(ev.a)]); await sleep(520); break;
+        }
+        case 'summon': {
+          const wrap = root.querySelector('.b-enemies');
+          for (const u of ev.units) { meta[u.id] = u; wrap.insertAdjacentHTML('beforeend', card(u)); const el = $u(u.id); if (el) el.classList.add('arrive'); }
+          wrap.className = `b-enemies n${Math.min(4, wrap.children.length)}`;
+          log(esc(ev.text), 'abil'); const bu = art(ev.by); if (bu && !S.skipped) playFx('summon', bu, [bu]);
+          applyHp(ev); await sleep(700); break;
+        }
+        case 'phase': {
+          const banner = document.createElement('div'); banner.className = 'b-banner small'; banner.textContent = ev.text; root.appendChild(banner); setTimeout(() => banner.remove(), 1500 / S.speed);
+          log(esc(ev.text), 'abil'); if (ev.fx && ev.a && !S.skipped) playFx(ev.fx, art(ev.a), [art(ev.a)]);
+          applyHp(ev); await sleep(560); break;
+        }
         case 'heal': applyHp(ev); float(ev.a, `+${fmt(ev.amt)}`, 'heal'); log(`${nm(ev.a)} recupera <b>${fmt(ev.amt)}</b> PV${ev.abil ? ` (${esc(ev.abil)})` : ''}`, 'heal'); await sleep(300); break;
         case 'shield': applyHp(ev); float(ev.a, `Scudo ${fmt(ev.amt)}`, 'shield'); log(`${nm(ev.a)} alza uno scudo da ${fmt(ev.amt)}`, 'heal'); await sleep(300); break;
         case 'buff': float(ev.a, ev.text, 'buff'); log(`${nm(ev.a)}: ${esc(ev.text)}`, 'heal'); await sleep(260); break;

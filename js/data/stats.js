@@ -10,13 +10,13 @@ export const STAT_INFO = {
     desc: 'Riduce il danno che subisci. Contro nemici di livello alto funziona un po’ meno, quindi non basta da sola.' },
   VEL: { name: 'Velocità', perPoint: 0.5, cap: null, unit: '', combat: true,
     desc: 'Decide quante volte agisci rispetto agli avversari: più Velocità, più turni nello stesso combattimento.' },
-  CRT: { name: 'Critico', perPoint: 0.3, cap: 60, unit: '%', combat: true,
-    desc: 'La probabilità che un tuo colpo sia critico e faccia danno extra. Massimo 60%.' },
+  CRT: { name: 'Critico', perPoint: 0.3, cap: 50, unit: '%', combat: true, rating: true,
+    desc: 'La probabilità di colpo critico dipende dal tuo VALORE di Critico e dal tuo livello: salendo di livello serve sempre più valore per mantenere la stessa percentuale. Massimo teorico 50%.' },
   CRD: { name: 'Danno critico', perPoint: 1, cap: null, unit: '%', combat: true,
     desc: 'Quanto fa male un colpo critico. Parte dal 150% del danno normale: serve soprattutto se hai già un buon Critico.' },
-  SCH: { name: 'Schivata', perPoint: 0.25, cap: 40, unit: '%', combat: true,
-    desc: 'La probabilità di evitare del tutto un colpo nemico. Massimo 40%.' },
+  SCH: { name: 'Schivata', perPoint: 0.25, cap: 40, unit: '%', combat: true, rating: true,
+    desc: 'La probabilità di evitare del tutto un colpo dipende dal tuo VALORE di Schivata e dal tuo livello: salendo di livello serve sempre più valore per mantenere la stessa percentuale. Massimo teorico 40%.' },
   FOR: { name: 'Fortuna', perPoint: 1, cap: null, unit: '', combat: false,
     desc: 'Fa cadere oggetti più rari dalle missioni (circa +1% verso le rarità alte ogni 10 punti, fino a +15%) e dà colpi fortunati con +25% di danno in combattimento.' },
 };
-export const fmtPerPoint = (k) => `+${String(STAT_INFO[k].perPoint).replace('.', ',')}${STAT_INFO[k].unit}`;
+export const fmtPerPoint = (k) => (STAT_INFO[k].rating ? `+${String(Math.round(STAT_INFO[k].perPoint * 10))} valore` : `+${String(STAT_INFO[k].perPoint).replace('.', ',')}${STAT_INFO[k].unit}`);

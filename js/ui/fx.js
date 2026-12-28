@@ -75,6 +75,9 @@ const KINDS = {
   drops(s) { ring(s.cx, s.cy, 20, 90, '#4fc3e8', 700, 0, 3, true); rise(s, '#7fd8f5', 14, { w: 8, br: '50% 50% 50% 50% / 60% 60% 40% 40%', round: false }); return 950; },
   'drops-big'(s) { ring(s.cx, s.cy, 20, 130, '#4fc3e8', 800, 0, 4, true); ring(s.cx, s.cy, 20, 90, '#bfeaff', 800, 160, 3); rise(s, '#7fd8f5', 24, { w: 9, br: '50%' }); return 1050; },
   geyser(s) { const d = mk('fx-geyser', { left: `${s.cx - 26}px`, top: `${s.y - 70}px`, width: '52px', height: `${s.h + 80}px`, background: 'linear-gradient(180deg,rgba(210,245,255,.9),rgba(79,195,232,.75))', borderRadius: '30px 30px 8px 8px', transformOrigin: '50% 100%', opacity: 0, boxShadow: '0 0 20px #4fc3e8' }); run(d, [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 0.95, offset: 0.4 }, { transform: 'scaleY(1)', opacity: 0 }], { duration: 900 }); rise(s, '#bfeaff', 18, { w: 8, br: '50%' }); ring(s.cx, s.y + s.h * 0.9, 20, 120, '#4fc3e8', 700, 0, 3, true); return 1000; },
+  warn(s) { flash('#ff2a2a', 0.22, 600); ring(s.cx, s.cy, 20, 150, '#ff5a5a', 700, 0, 4); ring(s.cx, s.cy, 20, 100, '#ffb36b', 700, 160, 3); return 800; },
+  enrage(s) { flash('#ff1a1a', 0.35, 800); ring(s.cx, s.cy, 30, 200, '#ff3b3b', 800, 0, 5); sparks(s, '#ff8a6a', 18, true); shake(10, 500); return 900; },
+  summon(s) { flash('#3b1a66', 0.3, 700); ring(s.cx, s.cy, 20, 160, '#b48cff', 800, 0, 4, true); sparks(s, '#c9a8ff', 16, true); return 900; },
   heavy(s, T) { const t = T[0]; flash('#ff2a2a', 0.38, 420); slashMark(t.cx, t.cy - 24, '#ff6a6a', -30, 150, 60, 7); slashMark(t.cx, t.cy, '#ff6a6a', -30, 150, 150, 7); slashMark(t.cx, t.cy + 24, '#ff6a6a', -30, 150, 240, 7); sparks(t, '#ff8a6a', 16, true); shake(12, 500); return 800; },
 };
 export function playFx(kind, srcEl, tgtEls) {
@@ -83,3 +86,19 @@ export function playFx(kind, srcEl, tgtEls) {
   catch (e) { console.warn('[fx]', kind, e); return 250; }
 }
 export { shake as shakeScreen, flash as flashScreen };
+
+// Esplosione di scintille dentro un contenitore (usata sull'eroe nella schermata Eroe)
+export function burstAt(container, color = '#ffe3a0', n = 16) {
+  if (!container || !container.animate) return;
+  const r = container.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); const a = Math.random() * Math.PI * 2; const dist = 30 + Math.random() * 90; const sz = 3 + Math.random() * 6;
+    Object.assign(d.style, { position: 'absolute', left: '50%', top: '55%', width: `${sz}px`, height: `${sz}px`, borderRadius: '50%', background: color, boxShadow: `0 0 10px ${color}`, pointerEvents: 'none', zIndex: 6, opacity: 0 });
+    container.appendChild(d);
+    d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist - 20}px) scale(.3)`, opacity: 0 }], { duration: 500 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => d.remove();
+  }
+  const ringEl = document.createElement('i');
+  Object.assign(ringEl.style, { position: 'absolute', left: '50%', top: '55%', width: '30px', height: '30px', marginLeft: '-15px', marginTop: '-15px', borderRadius: '50%', border: `3px solid ${color}`, boxShadow: `0 0 16px ${color}`, pointerEvents: 'none', zIndex: 6 });
+  container.appendChild(ringEl);
+  ringEl.animate([{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(7)', opacity: 0 }], { duration: 650, easing: 'ease-out' }).onfinish = () => ringEl.remove();
+}

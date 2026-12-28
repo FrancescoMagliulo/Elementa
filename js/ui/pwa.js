@@ -13,6 +13,7 @@ export function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').then((reg) => {
+    if (!reg) return;
     registration = reg;
     if (reg.waiting && navigator.serviceWorker.controller) showBanner();
     reg.addEventListener('updatefound', () => {

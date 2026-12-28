@@ -1,6 +1,8 @@
 // Salvataggio locale (localStorage). In Fase 4 si aggiungerà il salvataggio cloud.
 import { SAVE_VERSION } from './version.js';
 import { STAT_KEYS } from '../data/stats.js';
+import { ZONES } from '../data/missions.js';
+import { tierOfLevel, gearName } from '../data/gear.js';
 const KEY = 'elementa.save';
 export const defaultSettings = () => ({ timeScale: 1, posture: 'bil' });
 export const emptyAlloc = () => Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
@@ -18,6 +20,13 @@ function migrate(s) {
   s.archive = { found: {}, claimed: {}, ...(s.archive || {}) }; // v0.5: Grande Archivio
   s.mounts = s.mounts || { owned: {}, active: null };         // v0.5: cavalcature
   s.team = s.team || { owned: [], active: [] };               // v0.5: compagni
+  // v0.6: equipaggiamento di sottoclasse a 20 livelli di qualità (si ricalcolano qualità e nome dal livello dell'oggetto)
+  for (const it of [...s.bag, ...Object.values(s.equipped)]) {
+    if (it && it.sub) { it.tier = tierOfLevel(it.ilvl); try { it.name = gearName(it.sub, it.slot, it.tier); } catch (e) { /* ignora */ } }
+  }
+  // v0.6: le zone si aprono battendo il boss della precedente. Chi aveva già raggiunto un livello mantiene le zone 1-5 che poteva usare.
+  if (s.zoneMax === undefined && s.player) s.zoneMax = Math.max(1, ...ZONES.filter((z) => z.id <= 5 && s.player.level >= z.minLv).map((z) => z.id));
+  if (s.zoneMax === undefined) s.zoneMax = 1;
   if (s.player) {
     if (!s.player.look) s.player.look = `${s.player.element}_m`;
     if (!s.player.aura) s.player.aura = 'element';

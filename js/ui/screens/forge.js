@@ -8,7 +8,7 @@ import { fmtNum, fmtStat, fmtDuration } from '../../core/format.js';
 import { ui } from '../uistate.js';
 import { esc } from '../dom.js';
 import { icon, slotIcon, elementIcon } from '../icons.js';
-import { itemTile, itemTitle, affixText, elementTag, matChip, goldChip, allMatChips, traitBlock } from '../components.js';
+import { itemTile, itemTitle, affixText, elementTag, matChip, goldChip, allMatChips, traitBlock, fmtItemStat } from '../components.js';
 import { itemImage } from '../itemart.js';
 const costChips = (state, c) => `${goldChip(state.player.gold, c.gold)}${matChip(c.mat, state.player.materials[c.mat.id] || 0, c.matN)}`;
 const slotList = (state) => slotsFor(hasShield(state.player.subclass));
@@ -79,7 +79,7 @@ export function forgeItemModalHtml(state, id, msg = '') {
   const up = F.upgradeCost(state, item); const chance = F.upgradeChance(plus); const maxed = plus >= F.MAX_PLUS; const can = !maxed && F.canPay(state, up);
   const statRows = Object.entries(item.stats).map(([k, v]) => {
     const now = v * (1 + PLUS_BONUS * plus); const nxt = v * (1 + PLUS_BONUS * (plus + 1));
-    return `<li><span>${STAT_LABEL[k]}</span><b>${fmtStat(k, now)}${maxed ? '' : ` <em class="gain">→ ${fmtStat(k, nxt)}</em>`}</b></li>`;
+    return `<li><span>${STAT_LABEL[k]}</span><b>${fmtItemStat(k, now)}${maxed ? '' : ` <em class="gain">→ ${fmtItemStat(k, nxt)}</em>`}</b></li>`;
   }).join('');
   const rc = F.rerollCost(state, item);
   const affixRows = item.affixes.map((a, i) => `<li class="aff ${a.unique ? 'unique' : ''}"><span>${a.unique ? `<em>${esc(a.name)}</em> ` : ''}${esc(affixText(a))}${a.hybrid ? ' <small class="muted">(ibrido)</small>' : ''}</span>

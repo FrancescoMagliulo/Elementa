@@ -12,7 +12,7 @@ export const MAX_PLUS = 10;
 const CHANCE = [1, 1, 1, 1, 1, 0.85, 0.75, 0.65, 0.55, 0.45];
 export const CRAFT_MINS = 20;
 export const upgradeChance = (plus) => (plus >= MAX_PLUS ? 0 : CHANCE[plus]);
-export const matTier = (ilvl) => Math.min(5, Math.max(1, Math.ceil(ilvl / 10)));
+export const matTier = (ilvl) => Math.min(10, Math.max(1, Math.ceil(ilvl / 10)));
 export const matOf = (ilvl) => ZONE_MAP[matTier(ilvl)].material;
 const costMul = (state) => 1 - Math.min(0.5, collectMods(state).craftRed / 100);
 export function findAny(state, id) {

@@ -29,6 +29,8 @@ import { NAME_RE } from './screens/create.js';
 import { applyUpdate, checkForUpdate } from './pwa.js';
 import { hideTooltip } from './tooltip.js';
 import { playBattle } from './battle.js';
+import { burstAt } from './fx.js';
+import { auraColor } from '../data/appearance.js';
 const render = (opts) => emit('ui:render', opts);
 let lastFight = null;
 const showModal = (html) => (modalDepth() > 0 ? replaceModal(html) : openModal(html));
@@ -161,6 +163,11 @@ export async function handleClick(act, el) {
       lastFight = res.fight;
       if (res.cycles === 1 && res.fight) await playBattle(res.fight);
       openModal(claimResultHtml(res)); break;
+    }
+    case 'hero-swing': {
+      const w = el.querySelector('.wpn'); const col = auraColor(state.player);
+      if (w) { w.classList.remove('swing'); void w.offsetWidth; w.classList.add('swing'); setTimeout(() => w.classList.remove('swing'), 750); }
+      burstAt(el, col, 18); break;
     }
     case 'replay-last': if (lastFight) await playBattle(lastFight); break;
     case 'boss-fight': {

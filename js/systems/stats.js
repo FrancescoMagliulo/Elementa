@@ -32,14 +32,19 @@ export function collectMods(state, equipped = state.equipped) {
 }
 export const offlineCapMs = (mods) => (BASE_OFFLINE_CAP_H + mods.offlineCapBonusH) * 3600 * 1000;
 export const isAttuned = (item, element) => !!item && ((item.element && item.element === element) || (item.hybrid && item.hybrid.includes(element)));
+// Critico e Schivata "a valore": il valore (rating) si converte in percentuale in base al livello, come nei giochi di questo genere.
+// % = tetto × valore / (valore + BASE + PER_LIVELLO × livello). A parità di valore, salire di livello abbassa la percentuale.
+export const RATING = { scale: 10, base: 250, perLevel: 10, capCRT: 50, capSCH: 40 };
+export const ratingToPct = (value, cap, level) => (cap * value) / (value + RATING.base + RATING.perLevel * level);
 // Formula centrale delle statistiche (usata anche per i compagni)
 export function statsCore({ level: L, mods, flat, pts }) {
   const f = { ...flat }; for (const k of Object.keys(STAT_INFO)) f[k] = (f[k] || 0) + ((pts && pts[k]) || 0) * STAT_INFO[k].perPoint;
+  const crtV = RATING.scale * (5 + f.CRT + mods.flatCRT); const schV = RATING.scale * (3 + f.SCH + mods.flatSCH);
   return {
     VIT: (100 + 12 * (L - 1) + f.VIT) * (1 + mods.pctVIT / 100), ATK: (10 + 2 * (L - 1) + f.ATK) * (1 + mods.pctATK / 100),
     DEF: (5 + 1.2 * (L - 1) + f.DEF) * (1 + mods.pctDEF / 100), VEL: (100 + 0.5 * (L - 1) + f.VEL) * (1 + mods.pctVEL / 100),
-    CRT: Math.min(60, 5 + f.CRT + mods.flatCRT), CRD: 150 + f.CRD + mods.flatCRD,
-    SCH: Math.min(40, 3 + f.SCH + mods.flatSCH), FOR: f.FOR + mods.flatFOR,
+    CRT: ratingToPct(crtV, RATING.capCRT, L), CRD: 150 + f.CRD + mods.flatCRD,
+    SCH: ratingToPct(schV, RATING.capSCH, L), FOR: f.FOR + mods.flatFOR, CRTv: crtV, SCHv: schV,
   };
 }
 export function computeStats(state, equipped = state.equipped, alloc = null) {

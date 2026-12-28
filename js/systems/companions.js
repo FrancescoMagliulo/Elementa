@@ -4,7 +4,7 @@ import { SUBCLASSES, abilitiesFor } from '../data/classes.js';
 import { ELEMENTS } from '../data/elements.js';
 import { SLOTS, PCT_STAT_KEYS } from '../data/items.js';
 import { STAT_KEYS } from '../data/stats.js';
-import { emptyMods, addMods, statsCore } from './stats.js';
+import { emptyMods, addMods, statsCore, computePower } from './stats.js';
 import { trackMax } from './track.js';
 export { compSlots };
 // Equipaggiamento fisso: un set completo Epico al livello del compagno
@@ -63,4 +63,12 @@ export function toggleActive(state, sub) {
   if (i >= 0) { state.team.active.splice(i, 1); return { ok: true }; }
   if (state.team.active.length >= compSlots(state.player.level)) state.team.active.shift();
   state.team.active.push(sub); return { ok: true };
+}
+
+// Potenza di riferimento (consigliata) a un dato livello: equipaggiamento epico completo e punti ben distribuiti
+export function referencePower(level) {
+  const w = { VIT: 3, ATK: 3, DEF: 2, VEL: 1, CRT: 1 }; const tot = 10; const pts = (level - 1) * 4; const alloc = {};
+  for (const [k, v] of Object.entries(w)) alloc[k] = Math.floor((pts * v) / tot);
+  const stats = statsCore({ level, mods: emptyMods(), flat: gearFlat(level), pts: alloc });
+  return computePower(stats, level);
 }

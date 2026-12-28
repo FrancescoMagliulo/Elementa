@@ -1,5 +1,5 @@
 // Missioni a timer con scontri PvM: avvio, avanzamento, riscossione (anche offline), ripetizione e boss di zona
-import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM } from '../data/missions.js';
+import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE } from '../data/missions.js';
 import { BALANCE } from '../data/enemies.js';
 import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
@@ -13,10 +13,18 @@ import { track } from './track.js';
 import { randInt, randRange, chance, pick, uid } from '../core/rng.js';
 export const missionDurationMs = (type, mods, timeScale = 1) => (type.mins * 60000 * (1 - mods.timeRed / 100)) / (timeScale || 1);
 export const freeSlots = (state) => missionSlotCount(state.player) - state.missions.length;
+// Una zona è aperta se hai il livello e hai sconfitto il boss della zona precedente
+export const zoneLockReason = (state, zoneId) => {
+  const zone = ZONE_MAP[zoneId]; if (!zone) return 'Zona non valida';
+  if (state.player.level < zone.minLv) return `Richiede livello ${zone.minLv}`;
+  if (zoneId > (state.zoneMax || 1)) return `Sconfiggi il boss di ${ZONE_MAP[zoneId - 1].name}`;
+  return '';
+};
+export const zoneOpen = (state, zoneId) => !zoneLockReason(state, zoneId);
 export function canStart(state, zoneId, typeId) {
   const zone = ZONE_MAP[zoneId];
   if (!zone || !TYPE_MAP[typeId]) return { ok: false, reason: 'Missione non valida' };
-  if (state.player.level < zone.minLv) return { ok: false, reason: `Richiede livello ${zone.minLv}` };
+  const lock = zoneLockReason(state, zoneId); if (lock) return { ok: false, reason: lock };
   if (freeSlots(state) <= 0) return { ok: false, reason: 'Nessuno slot libero' };
   return { ok: true };
 }
@@ -122,11 +130,11 @@ export function bossStatus(state, zoneId, now = Date.now()) {
 export function fightBoss(state, zoneId, now = Date.now()) {
   const zone = ZONE_MAP[zoneId]; const p = state.player;
   if (!zone) return { error: 'Zona non valida' };
-  if (p.level < zone.minLv) return { error: `Richiede livello ${zone.minLv}` };
+  const lock = zoneLockReason(state, zoneId); if (lock) return { error: lock };
   const bs = bossStatus(state, zoneId, now);
   if (!bs.ready) return { error: 'Il boss si sta ancora riprendendo' };
   const { stats, mods } = computeStats(state); const hero = playerUnit(state, state.settings.posture); const comps = activeCompanions(state, 'boss');
-  const enc = buildBoss(zone, p.level); const f = simulate(hero, enc.units, { log: true, companions: comps });
+  const enc = buildBoss(zone, p.level); const f = simulate(hero, enc.units, { log: true, companions: comps, summon: enc.summon });
   const ts = state.settings.timeScale || 1; track(state, 'bossFights');
   const res = { ok: true, win: f.win, zoneId, firstKill: false, xp: 0, gold: 0, mats: 0, materialName: zone.material.name, items: [], sold: { count: 0, gold: 0 },
     levelFrom: p.level, levelTo: p.level, levelUps: 0, companionUsed: f.companionUsed,
@@ -142,6 +150,7 @@ export function fightBoss(state, zoneId, now = Date.now()) {
       generateItem({ ilvl: zone.maxLv, minRarity: res.firstKill ? 'epico' : 'raro', luck: stats.FOR, ctx })];
     giveLoot(state, loot, res);
     state.bossKills[zoneId] = bs.kills + 1; state.bossCd[zoneId] = now + (BALANCE.bossCooldownMin * 60000) / ts;
+    if (zoneId === (state.zoneMax || 1) && zoneId < MAX_ZONE) { state.zoneMax = zoneId + 1; res.unlockedZone = zoneId + 1; }
   } else state.bossCd[zoneId] = now + (BALANCE.bossLossCooldownMin * 60000) / ts;
   state.stats[f.win ? 'wins' : 'losses'] += 1;
   return res;
