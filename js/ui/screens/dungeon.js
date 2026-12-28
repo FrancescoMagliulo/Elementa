@@ -53,7 +53,7 @@ export function dungeonResultHtml(res) {
   const win = res.how === 'win'; const title = win ? 'Dungeon completato!' : res.how === 'retreat' ? 'Ti sei ritirato' : 'Sei caduto nel dungeon';
   const shown = res.items.slice(0, 12);
   return `<h3 class="center">${title}</h3><p class="muted center">${esc(res.name)} · ${res.floorsDone}/${res.floors} piani</p>
-    ${res.mythic ? `<div class="mythic-banner">✦ Oggetto Mitico ottenuto! ✦</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}
+    ${res.mythic ? `<div class="mythic-banner">✦ Oggetto Mitico ottenuto! ✦</div>` : ''}${res.ascesi ? `<div class="asc-banner">★ Equipaggiamento Ascesi ottenuto! ★</div>` : ''}${res.signature ? `<div class="sig-banner">⚔ Arma firma ottenuta: ${esc(res.signature.name)}</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}
     ${res.unlockedNext ? `<div class="unlock zone">Nuovo portale aperto: ${esc(PORTAL_MAP[res.unlockedNext].name)}${res.levelTo < PORTAL_MAP[res.unlockedNext].minLv ? ` (serve il livello ${PORTAL_MAP[res.unlockedNext].minLv})` : ''}</div>` : ''}
     <div class="reward-big"><div><small>Esperienza</small><b>+${fmtNum(res.xp)}</b></div><div><small>Oro</small><b>+${fmtNum(res.gold)}</b></div><div><small>Materiali</small><b>+${fmtNum(res.mats)}</b></div></div>
     ${shown.length ? `<h4 class="sub">Bottino (${res.items.length})</h4><div class="loot-grid">${shown.map((it, i) => `<div class="loot-in" style="animation-delay:${i * 80}ms">${itemTile(it)}</div>`).join('')}</div>` : '<p class="muted center">Nessun oggetto.</p>'}
@@ -91,7 +91,7 @@ export function towerScreen(state) {
 export function towerResultHtml(res) {
   const shown = res.items.slice(0, 8);
   return `<h3 class="center">${res.win ? `Piano ${res.floor} superato!` : `Sconfitta al piano ${res.floor}`}</h3>
-    ${res.win ? `${res.items.some((i) => i.rarity === 'mitico') ? '<div class="mythic-banner">✦ Oggetto Mitico ottenuto! ✦</div>' : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}
+    ${res.win ? `${res.items.some((i) => i.rarity === 'mitico') ? '<div class="mythic-banner">✦ Oggetto Mitico ottenuto! ✦</div>' : ''}${res.ascesi ? '<div class="asc-banner">★ Equipaggiamento Ascesi ottenuto! ★</div>' : ''}${res.signature ? `<div class="sig-banner">⚔ Arma firma ottenuta: ${esc(res.signature.name)}</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}
       <div class="reward-big"><div><small>Esperienza</small><b>+${fmtNum(res.xp)}</b></div><div><small>Oro</small><b>+${fmtNum(res.gold)}</b></div><div><small>Prossimo piano</small><b>${res.floor + 1}</b></div></div>
       ${shown.length ? `<h4 class="sub">Bottino</h4><div class="loot-grid">${shown.map((it, i) => `<div class="loot-in" style="animation-delay:${i * 80}ms">${itemTile(it)}</div>`).join('')}</div>` : ''}`
       : '<p class="muted center">Il piano resiste. Rafforza il tuo eroe, schiera i compagni o prova la postura difensiva, poi riprova.</p>'}

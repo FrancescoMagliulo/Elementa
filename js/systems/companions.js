@@ -4,7 +4,8 @@ import { SUBCLASSES, abilitiesFor } from '../data/classes.js';
 import { ELEMENTS } from '../data/elements.js';
 import { SLOTS, PCT_STAT_KEYS } from '../data/items.js';
 import { STAT_KEYS } from '../data/stats.js';
-import { weaponTrait, shieldTrait, hasShield } from '../data/gear.js';
+import { shieldTrait, hasShield } from '../data/gear.js';
+import { itemWeaponTrait, NATIVE_TYPE } from '../data/weapons.js';
 import { emptyMods, addMods, statsCore, computePower, isAttuned, ATTUNEMENT_BONUS, PLUS_BONUS, levelFactor } from './stats.js';
 import { gemMods } from '../data/mine.js';
 import { generateItem } from './loot.js';
@@ -30,7 +31,7 @@ export function companionCalc(state, sub, gear = gearOf(state, sub), heroLevel =
     const mul = (isAttuned(item, element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0)) * levelFactor(item, level);
     for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * mul;
   }
-  if (gear.arma && gear.arma.sub === sub) addMods(mods, weaponTrait(sub).mods);
+  const wtr = itemWeaponTrait(gear.arma, sub); if (wtr) addMods(mods, wtr.mods);
   if (gear.scudo && gear.scudo.sub === sub && shieldTrait(sub)) addMods(mods, shieldTrait(sub).mods);
   const stats = statsCore({ level, mods, flat, pts: allocByFocus(sub, level) });
   for (const k of ['VIT', 'ATK', 'DEF']) stats[k] *= COMP_POWER;
@@ -40,12 +41,12 @@ export const companionPowerWith = (state, sub, item) => companionCalc(state, sub
 // Equipaggiamento iniziale: un set Raro al livello del compagno, così non entra in battaglia a mani vuote
 export function starterGear(sub, heroLevel) {
   const gear = {}; const ilvl = Math.max(1, companionLevel(heroLevel));
-  for (const id of companionSlotIds(sub)) { const it = generateItem({ ilvl, slotId: id, rarityId: 'raro', ctx: { sub, lvl: 1 } }); it.isNew = false; gear[id] = it; }
+  for (const id of companionSlotIds(sub)) { const it = generateItem({ ilvl, slotId: id, rarityId: 'raro', ctx: { sub, lvl: 1 }, wt: id === 'arma' ? NATIVE_TYPE[sub] : null }); it.isNew = false; gear[id] = it; }
   return gear;
 }
 export function companionUnit(state, sub, idx) {
   const def = COMPANIONS[sub]; const gear = gearOf(state, sub); const c = companionCalc(state, sub, gear); const s = c.stats;
-  const w = gear.arma && gear.arma.sub === sub ? weaponTrait(sub).combat : {}; const sh = gear.scudo; const sht = sh && sh.sub === sub && shieldTrait(sub) ? shieldTrait(sub).combat : {};
+  const wtr2 = itemWeaponTrait(gear.arma, sub); const w = wtr2 ? wtr2.combat : {}; const sh = gear.scudo; const sht = sh && sh.sub === sub && shieldTrait(sub) ? shieldTrait(sub).combat : {};
   return { id: `c${idx + 1}`, side: 'p', name: def.name, element: SUBCLASSES[sub].element, lvl: c.level, sub, look: def.look, abils: abilitiesFor(sub, c.level),
     maxHp: Math.round(s.VIT), atk: s.ATK, def: s.DEF, vel: s.VEL, crt: s.CRT, crd: s.CRD, sch: s.SCH, fort: s.FOR, dmgMul: 1, mods: c.mods, wt: w, sht, companion: true, weaponItem: gear.arma || null };
 }

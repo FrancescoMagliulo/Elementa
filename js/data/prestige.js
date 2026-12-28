@@ -38,3 +38,7 @@ export function roman(n) {
   let out = ''; let x = Math.max(0, Math.floor(n)); for (const [v, s] of R) while (x >= v) { out += s; x -= v; } return out;
 }
 export const nextTierAt = (n) => { const t = ASC_TIERS.find((x) => x.from > n); return t ? t.from : null; };
+
+// ---- Equipaggiamento Ascesi e armi firma: dove e quanto spesso arrivano (v0.12) ----
+export const ASC_DROP = { bossMinChallenge: 4, bossBase: 0.08, bossPerLevel: 0.02, bossMax: 0.3, dungeonMinPortal: 3, dungeonRepeat: 0.12, towerBoss: 0.2 };
+export const SIG_DROP = { bossMinChallenge: 6, bossBase: 0.06, bossPerLevel: 0.015, bossMax: 0.2, dungeonFirstPortals: [5, 10], dungeonRepeat: 0.05, towerEvery: 25, towerChance: 0.35 };

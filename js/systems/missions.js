@@ -1,9 +1,11 @@
 // Missioni a timer con scontri PvM: avvio, avanzamento, riscossione (anche offline), ripetizione e boss di zona
-import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE, ORIENT_MAP, RISK } from '../data/missions.js';
+import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE, ORIENT_MAP, RISK, zoneVisible } from '../data/missions.js';
+import { roman } from '../data/prestige.js';
 import { BALANCE, challengeMul } from '../data/enemies.js';
 import { RARITY_MAP, INVENTORY_CAP, ILVL_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
-import { rollLoot, generateItem } from './loot.js';
+import { rollLoot, generateItem, rollAscesi, rollSignature } from './loot.js';
+import { ASC_DROP, SIG_DROP } from '../data/prestige.js';
 import { addXp, missionSlotCount, sellValue } from './progression.js';
 import { playerUnit, buildEncounter, buildBoss, simulate, unitMeta, heroMeta, companionMeta } from './combat.js';
 import { activeCompanions } from './companions.js';
@@ -17,6 +19,7 @@ export const freeSlots = (state) => missionSlotCount(state.player) - state.missi
 // Una zona è aperta se hai il livello e hai sconfitto il boss della zona precedente
 export const zoneLockReason = (state, zoneId) => {
   const zone = ZONE_MAP[zoneId]; if (!zone) return 'Zona non valida';
+  if (!zoneVisible(state, zone)) return `Richiede l’Ascesa ${roman(zone.needRebirth)}`;
   if (state.player.level < zone.minLv) return `Richiede livello ${zone.minLv}`;
   if (zoneId > (state.zoneMax || 1)) return `Sconfiggi il boss di ${ZONE_MAP[zoneId - 1].name}`;
   return '';
@@ -166,6 +169,9 @@ export function fightBoss(state, zoneId, now = Date.now(), challenge = 1) {
     const il = Math.min(ILVL_CAP, zone.maxLv + 2 * (challenge - 1)); // ogni livello di sfida dà oggetti di livello più alto
     const loot = [generateItem({ ilvl: il, minRarity: 'epico', rarityId: res.firstClear ? 'leggendario' : null, luck: stats.FOR, ctx }),
       generateItem({ ilvl: il, minRarity: res.firstClear ? 'epico' : 'raro', luck: stats.FOR, ctx })];
+    // Dopo la prima Rinascita i livelli di sfida alti possono dare equipaggiamento Ascesi; dalla sfida 6 anche armi firma
+    if (challenge >= ASC_DROP.bossMinChallenge) { const a = rollAscesi(state, Math.min(ASC_DROP.bossMax, ASC_DROP.bossBase + ASC_DROP.bossPerLevel * (challenge - ASC_DROP.bossMinChallenge)), il, stats.FOR); if (a) { loot.push(a); res.ascesi = a; } }
+    if (challenge >= SIG_DROP.bossMinChallenge) { const g = rollSignature(state, Math.min(SIG_DROP.bossMax, SIG_DROP.bossBase + SIG_DROP.bossPerLevel * (challenge - SIG_DROP.bossMinChallenge)), il); if (g) { loot.push(g); res.signature = g; } }
     giveLoot(state, loot, res);
     state.bossKills[zoneId] = bs.kills + 1; state.bossCd[zoneId] = now + (BALANCE.bossCooldownMin * 60000) / ts;
     if (res.firstClear) state.bossBest[zoneId] = challenge;

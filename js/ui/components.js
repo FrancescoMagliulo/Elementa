@@ -3,7 +3,8 @@ import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL, INVENTORY_CAP, effLevel }
 import { ELEMENTS } from '../data/elements.js';
 import { SUBCLASSES } from '../data/classes.js';
 import { ZONES } from '../data/missions.js';
-import { STAGE_NAMES, artStage, weaponTrait, shieldTrait } from '../data/gear.js';
+import { STAGE_NAMES, artStage, shieldTrait } from '../data/gear.js';
+import { weaponInfo, weaponTraitFor, weaponUsable, isSig, NATIVE_TYPE } from '../data/weapons.js';
 import { lookArt } from '../data/appearance.js';
 import { fmtStat, fmtDec, fmtNum } from '../core/format.js';
 import { sellValue } from '../systems/progression.js';
@@ -13,9 +14,9 @@ import { COMPANIONS } from '../data/companions.js';
 import { ascImage, ascTier, roman } from '../data/prestige.js';
 import { gearOf, companionPowerWith, companionCalc } from '../systems/companions.js';
 import { icon, slotIcon, elementIcon, gemIcon } from './icons.js';
-import { STONE_MAP, GRADE_NAMES, SOCKETS_MAX, socketMax, removeCost } from '../data/mine.js';
+import { STONE_MAP, GRADE_NAMES, SOCKETS_MAX, socketCap, socketMax, removeCost } from '../data/mine.js';
 import { stockList, addSocketInfo, mineUnlocked } from '../systems/mine.js';
-import { levelFactor, LEVEL_SLACK } from '../systems/stats.js';
+import { levelFactor, slackOf } from '../systems/stats.js';
 import { itemImage, materialImage } from './itemart.js';
 import { esc } from './dom.js';
 import { ui } from './uistate.js';
@@ -40,11 +41,18 @@ export function itemTile(item, act = 'item', extra = '') {
     ${item.element ? `<span class="tile-el el-${item.element}">${elementIcon(item.element)}</span>` : ''}
     ${item.hybrid ? '<span class="tile-hy">✦</span>' : ''}${item.plus ? `<span class="tile-plus">+${item.plus}</span>` : ''}
     ${item.locked ? `<span class="tile-lock">${icon('lock')}</span>` : ''}${item.isNew ? '<span class="tile-new"></span>' : ''}
-    ${extra.includes('foreign') ? `<span class="tile-sub">${esc(SUBCLASSES[item.sub].name.slice(0, 4))}.</span>` : ''}${extra.includes('mate') ? `<span class="tile-sub mate">${esc(COMPANIONS[item.sub].name.slice(0, 5))}</span>` : ''}
+    ${extra.includes('foreign') ? `<span class="tile-sub">${esc((item.sub ? SUBCLASSES[item.sub].name : item.wt ? weaponInfo(item.wt).name : '').slice(0, 4))}.</span>` : ''}${/m-([a-z_]+)/.test(extra) ? `<span class="tile-sub mate">${esc(COMPANIONS[/m-([a-z_]+)/.exec(extra)[1]].name.slice(0, 5))}</span>` : ''}
     ${extra.includes('sel') ? `<span class="tile-check">${icon('check')}</span>` : ''}</button>`;
 }
 // "foreign" = non lo puoi usare né tu né i tuoi compagni (conta solo per l'Archivio e, in futuro, per gli scambi di gilda)
-export const foreignClass = (state, item) => (item.sub && item.sub !== state.player.subclass && !state.team.owned.includes(item.sub) ? 'foreign' : (item.sub && item.sub !== state.player.subclass ? 'mate' : ''));
+export function foreignClass(state, item) {
+  if (item.slot === 'arma' && item.wt) {
+    if (weaponUsable(item.wt, state.player.subclass)) return '';
+    const m = state.team.owned.find((s) => weaponUsable(item.wt, s)); return m ? `mate m-${m}` : 'foreign';
+  }
+  if (item.sub && item.sub !== state.player.subclass) return state.team.owned.includes(item.sub) ? `mate m-${item.sub}` : 'foreign';
+  return '';
+}
 export function affixText(a) {
   if (a.unique) return a.text;
   return AFFIX_DEFS[a.key].text(fmtDec(a.value), a.element ? ELEMENTS[a.element].name : '');
@@ -62,26 +70,31 @@ export function elementTag(state, item) {
   const att = isAttuned(item, state.player.element);
   return `<div class="el-tag el-${els[0]}">${els.map((e) => elementIcon(e)).join('')} ${item.hybrid ? 'Ibrido · ' : ''}${els.map((e) => ELEMENTS[e].name).join(' + ')}${att ? ' · Sintonia +10% statistiche' : ''}</div>`;
 }
-export function traitBlock(item) {
+export function traitBlock(item, viewSub = null) {
+  if (item.slot === 'arma' && item.wt) {
+    const info = weaponInfo(item.wt); const sub = viewSub && weaponUsable(item.wt, viewSub) ? viewSub : null; const t = sub ? weaponTraitFor(item.wt, sub) : info.trait;
+    const native = info.native && viewSub && NATIVE_TYPE[viewSub] === item.wt;
+    return `<div class="sub-tag"><b>${esc(info.name)}</b> · ${isSig(item.wt) ? 'Arma firma' : `Arma di ${ELEMENTS[info.element].name}`} · ${STAGE_NAMES[artStage(item.tier || 1) - 1]} · Qualità ${item.tier || 1}/30<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>${native ? '<span class="trait"><b>Maestria:</b> +6% Attacco, è il tipo preferito della tua sottoclasse</span>' : ''}</div>`;
+  }
   if (!item.sub) return '';
-  const t = item.slot === 'arma' ? weaponTrait(item.sub) : item.slot === 'scudo' ? shieldTrait(item.sub) : null;
-  return `<div class="sub-tag"><b>${esc(SUBCLASSES[item.sub].name)}</b> · ${STAGE_NAMES[artStage(item.tier || 1) - 1]} · Qualità ${item.tier || 1}/20${t ? `<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>` : ''}</div>`;
+  const t = item.slot === 'scudo' ? shieldTrait(item.sub) : null;
+  return `<div class="sub-tag"><b>${esc(SUBCLASSES[item.sub].name)}</b> · ${STAGE_NAMES[artStage(item.tier || 1) - 1]} · Qualità ${item.tier || 1}/30${t ? `<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>` : ''}</div>`;
 }
 // Nota se l'oggetto è troppo alto per il livello di chi lo usa (funziona solo in parte)
 export function levelNote(state, item, owner) {
   const lv = owner && owner !== 'hero' ? Math.max(1, state.player.level - 2) : state.player.level; const f = levelFactor(item, lv);
   if (f >= 0.999) return '';
-  return `<div class="compare warn-box">Oggetto di livello ${item.ilvl}: troppo alto per il livello ${lv}. Per ora funziona al <b>${Math.round(f * 100)}%</b> (pieno da livello ${item.ilvl - LEVEL_SLACK}).</div>`;
+  return `<div class="compare warn-box">Oggetto di livello ${item.ilvl}: troppo alto per il livello ${lv}. Per ora funziona al <b>${Math.round(f * 100)}%</b> (pieno da livello ${item.ilvl - slackOf(item)}).</div>`;
 }
 // Incavi e pietre: si toccano per incastonare, togliere o forare un nuovo incavo
 export function socketBlock(state, item) {
   const n = socketMax(item); const gems = item.gems || []; const add = addSocketInfo(state, item);
-  if (!n && add.reason === 'Incavi al massimo (3)') return '';
+  if (!n && /Incavi al massimo/.test(add.reason)) return '';
   const slots = Array.from({ length: n }, (_, i) => { const g = gems[i]; const st = g && STONE_MAP[g.t];
     return `<button type="button" class="sock ${g ? 'full' : ''}" data-act="socket" data-id="${item.id}" data-i="${i}" data-tip-title="${g ? `${st.name} · ${GRADE_NAMES[g.g - 1]} (${g.g})` : 'Incavo libero'}" data-tip="${g ? `${st.text(g.g)}\nTocca per toglierla (costa oro).` : 'Tocca per incastonare una pietra.'}">${g ? `${gemIcon(st, g.g, 26)}<i>${g.g}</i>` : '<span>+</span>'}</button>`; }).join('');
   const mineLocked = !mineUnlocked(state);
   return `<h4 class="sub">Incavi · ${gems.filter(Boolean).length}/${n}</h4><div class="sockets">${slots || '<small class="muted">Nessun incavo.</small>'}
-    ${item.sockets < SOCKETS_MAX ? `<button type="button" class="btn btn-ghost btn-sm sock-add" data-act="socket-add" data-id="${item.id}">${icon('gem')} Fora un incavo · ${fmtNum(add.gold)} oro</button>` : ''}</div>
+    ${item.sockets < socketCap(item) ? `<button type="button" class="btn btn-ghost btn-sm sock-add" data-act="socket-add" data-id="${item.id}">${icon('gem')} Fora un incavo · ${fmtNum(add.gold)} oro</button>` : ''}</div>
     ${mineLocked ? '<p class="hint">Le pietre si estraggono nella Miniera, dal livello 40.</p>' : ''}`;
 }
 // Scelta della pietra da incastonare in un incavo libero (o rimozione di quella presente)
@@ -122,7 +135,7 @@ export function itemModalHtml(state, item, where, owner = null) {
       <div class="item-ico ${src ? 'is-art' : ''}">${src ? `<img class="art-img" src="${src}" alt="" onerror="this.style.display='none'">` : slotIcon(item.slot)}</div>
       <div><h3 class="item-name">${esc(itemTitle(item))}</h3>
         <div class="muted">${r.name} · ${slot.name} · Livello oggetto ${item.ilvl}${r.lv ? ` (+${r.lv} di rarità = potenza livello ${effLevel(item)})` : ''}${owner && owner !== 'hero' ? ` · di ${esc(COMPANIONS[owner].name)}` : ''}</div>${elementTag(state, item)}</div></div>
-    ${traitBlock(item)}${levelNote(state, item, owner)}
+    ${traitBlock(item, owner && owner !== 'hero' ? owner : state.player.subclass)}${levelNote(state, item, owner)}
     <ul class="stat-list">${itemStatLines(state, item)}</ul>${affixLines ? `<ul class="affix-list">${affixLines}</ul>` : ''}${socketBlock(state, item)}${compare}
     <div class="btn-col">${actions}</div>`;
 }

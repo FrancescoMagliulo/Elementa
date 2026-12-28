@@ -1,5 +1,5 @@
 // Schermata Missioni: postura, slot attivi, zone, nemici, boss, compagni, avvio e riscossione
-import { ZONES, ZONE_MAP, TYPE_MAP, MISSION_TYPES, BASE_OFFLINE_CAP_H, ORIENTATIONS, ORIENT_MAP, RISK } from '../../data/missions.js';
+import { ZONES, ZONE_MAP, TYPE_MAP, MISSION_TYPES, BASE_OFFLINE_CAP_H, ORIENTATIONS, ORIENT_MAP, RISK, zoneVisible } from '../../data/missions.js';
 import { ZONE_ENEMIES, ENCOUNTERS, BALANCE, enemyImage, mechLines } from '../../data/enemies.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { COMP_CONTEXTS, COMP_SLOT_LEVELS } from '../../data/companions.js';
@@ -51,7 +51,7 @@ function bossBlock(state, zone, locked) {
   const est = locked ? null : winEstimate(state, zone, 'boss', false, cur);
   const lvl = Math.min(zoneHi(zone, state.player.level), Math.max(zone.minLv, state.player.level)) + BALANCE.bossLvOff; const rec = bossRecommended(lvl, cur, challengeMul); const mine = computeStats(state).power;
   const ratio = mine / rec; const cls = ratio >= 1.15 ? 'ok' : ratio >= 0.9 ? 'eq' : 'low';
-  const next = zone.id === (state.zoneMax || 1) && zone.id < ZONES.length ? `<small class="gate">${icon('lock')} Sconfiggerlo apre: <b>${esc(ZONES[zone.id].name)}</b></small>` : '';
+  const next = zone.id === (state.zoneMax || 1) && zone.id < ZONES.length && zoneVisible(state, ZONES[zone.id]) ? `<small class="gate">${icon('lock')} Sconfiggerlo apre: <b>${esc(ZONES[zone.id].name)}</b></small>` : '';
   const il = Math.min(100, zone.maxLv + 2 * (cur - 1));
   const chal = `<div class="chal"><button type="button" class="pm" data-act="chal" data-zone="${zone.id}" data-d="-1" ${cur <= 1 ? 'disabled' : ''} aria-label="Sfida più facile">−</button>
     <span><small>Livello di sfida</small><b>${cur}</b>${bs.unlocked > cur ? '' : cur === bs.unlocked && bs.unlocked > 1 ? '<em> (il più alto)</em>' : ''}</span>
@@ -65,7 +65,7 @@ function bossBlock(state, zone, locked) {
     <ul class="mech">${mechLines(b).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
     <p class="muted small">Premi: XP, oro e materiali (+${Math.round(35 * (cur - 1))}% per il livello di sfida) e oggetti di livello ${il}${cur > (bs.best || 0) ? ': <b>Leggendario</b> la prima volta a questo livello di sfida' : ''}. Ogni vittoria sblocca il livello di sfida successivo.</p>`;
 }
-const zoneBar = (state, zone) => `<div class="zone-chips">${ZONES.map((z) => { const locked = !!zoneLockReason(state, z.id);
+const zoneBar = (state, zone) => `<div class="zone-chips">${ZONES.filter((z) => zoneVisible(state, z)).map((z) => { const locked = !!zoneLockReason(state, z.id);
   return `<button type="button" class="zone-chip ${z.id === zone.id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-act="zone" data-zone="${z.id}">${locked ? icon('lock') : ''}<span>${z.id}</span></button>`; }).join('')}</div>`;
 const zoneHead = (zone, lockWhy) => `<section class="zone-banner" style="--z1:${zone.colors[0]};--z2:${zone.colors[1]}"><h3>${esc(zone.name)}</h3><p>${esc(zone.desc)}</p>
   <div class="zone-meta"><span>Livelli ${zone.minLv}-${zone.maxLv}</span><span>${icon('gem')} ${esc(zone.material.name)}</span></div>
@@ -164,7 +164,7 @@ export function bossResultHtml(res) {
     <p class="hint">Consigli: distribuisci tutti i punti statistica, potenzia l’equipaggiamento nella Forgia, prova la postura difensiva, schiera un compagno o sfrutta il vantaggio elementale.</p>
     <button type="button" class="btn btn-primary btn-block" data-act="close-modal">Continua</button>`;
   return `<h3 class="center">${esc(zone.boss)} sconfitto!${res.challenge > 1 ? ` · Sfida ${res.challenge}` : ''}</h3><p class="muted center">${res.firstKill ? 'Prima vittoria su questo boss: ricompensa leggendaria.' : 'Il boss tornerà a sfidarti dopo il riposo.'}</p>
-    ${fightSummary({ wins: 1, losses: 0, fight: res.fight, companionUsed: res.companionUsed })}${res.unlockedChallenge ? `<div class="unlock zone">Livello di sfida ${res.unlockedChallenge} sbloccato: più difficile, oggetti migliori</div>` : ''}${res.unlockedZone ? `<div class="unlock zone">Nuova zona aperta: ${esc(ZONE_MAP[res.unlockedZone].name)}${res.levelTo < ZONE_MAP[res.unlockedZone].minLv ? ` (serve il livello ${ZONE_MAP[res.unlockedZone].minLv})` : ''}</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}${unlocksOf(res).map((u) => `<div class="unlock">${esc(u)}</div>`).join('')}
+    ${fightSummary({ wins: 1, losses: 0, fight: res.fight, companionUsed: res.companionUsed })}${res.ascesi ? '<div class="asc-banner">★ Equipaggiamento Ascesi ottenuto! ★</div>' : ''}${res.signature ? `<div class="sig-banner">⚔ Arma firma ottenuta: ${esc(res.signature.name)}</div>` : ''}${res.unlockedChallenge ? `<div class="unlock zone">Livello di sfida ${res.unlockedChallenge} sbloccato: più difficile, oggetti migliori</div>` : ''}${res.unlockedZone ? `<div class="unlock zone">Nuova zona aperta: ${esc(ZONE_MAP[res.unlockedZone].name)}${res.levelTo < ZONE_MAP[res.unlockedZone].minLv ? ` (serve il livello ${ZONE_MAP[res.unlockedZone].minLv})` : ''}</div>` : ''}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}${unlocksOf(res).map((u) => `<div class="unlock">${esc(u)}</div>`).join('')}
     <div class="reward-big"><div><small>Esperienza</small><b>+${fmtNum(res.xp)}</b></div><div><small>Oro</small><b>+${fmtNum(res.gold)}</b></div>
       <div><small>${esc(res.materialName)}</small><b>+${fmtNum(res.mats)}</b></div></div>${lootBlock(res)}
     <button type="button" class="btn btn-primary btn-block" data-act="close-modal">Continua</button>`;

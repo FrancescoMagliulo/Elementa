@@ -28,6 +28,7 @@ export const RARITIES = [
   { id: 'epico', name: 'Epico', color: '#b45cff', mult: 1.6, lv: 8, affixes: 3, weight: 4, unique: false },
   { id: 'leggendario', name: 'Leggendario', color: '#ffb020', mult: 2.0, lv: 12, affixes: 4, weight: 0.9, unique: true },
   { id: 'mitico', name: 'Mitico', color: '#ff3b4d', mult: 2.5, lv: 20, affixes: 4, weight: 0, unique: true, uniques: 2 }, // solo dungeon e Torre
+  { id: 'ascesi', name: 'Ascesi', color: '#fff2c4', mult: 3.2, lv: 30, affixes: 4, weight: 0, unique: true, uniques: 3 }, // solo dopo la prima Rinascita: dungeon, Torre e boss a sfide alte
 ];
 RARITIES.forEach((r, i) => { r.index = i; });
 export const RARITY_MAP = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
@@ -60,7 +61,10 @@ export function itemNameIndex(item) {
 }
 
 // Livello "di potenza" di un oggetto: livello + bonus di rarità
-export const effLevel = (item) => item.ilvl + RARITY_MAP[item.rarity].lv;
+// Un oggetto Ascesi cresce con le Rinascite compiute quando è stato trovato (item.asc): +2 livelli per ogni Rinascita oltre la prima
+export const ascBonus = (item) => (item.rarity === 'ascesi' ? 2 * Math.max(0, (item.asc || 1) - 1) : 0);
+export const effLevel = (item) => item.ilvl + RARITY_MAP[item.rarity].lv + ascBonus(item);
+export const isTopRarity = (item) => item.rarity === 'mitico' || item.rarity === 'ascesi';
 export const statGrowth = (isPct, eff) => (isPct ? 1 + 0.04 * (eff - 1) : 1 + 0.12 * (eff - 1));
 
 // Livello massimo degli oggetti (v0.11): oltre il 100 si arriva con i livelli di sfida alti, la Torre e le Rinascite (stadi 10 e 11)

@@ -4,7 +4,8 @@ import { SUBCLASSES } from '../../data/classes.js';
 import { SLOTS } from '../../data/items.js';
 import { STAT_KEYS, STAT_INFO, POINTS_PER_LEVEL, fmtPerPoint } from '../../data/stats.js';
 import { lookOf, lookFace, auraColor } from '../../data/appearance.js';
-import { HERO_FORMS, HERO_FORM_LEVELS, heroTier, hasShield, weaponTrait } from '../../data/gear.js';
+import { HERO_FORMS, HERO_FORM_LEVELS, heroTier, hasShield } from '../../data/gear.js';
+import { itemWeaponTrait } from '../../data/weapons.js';
 import { itemImage, mountImage } from '../../data/art.js';
 import { MOUNTS, mountBonusLines } from '../../data/mounts.js';
 import { computeStats, describeMods } from '../../systems/stats.js';
@@ -24,7 +25,7 @@ const LEFT = ['elmo', 'armatura', 'guanti', 'stivali'];
 const RIGHT = ['arma', 'amuleto', 'anello', 'reliquia'];
 function dollSlot(state, id, owner = 'hero') {
   const slot = SLOTS.find((x) => x.id === id); const it = ownerGear(state, owner)[id];
-  const epic = it && ['epico', 'leggendario', 'mitico'].includes(it.rarity);
+  const epic = it && ['epico', 'leggendario', 'mitico', 'ascesi'].includes(it.rarity);
   return `<button type="button" class="doll-slot ${it ? `r-${it.rarity}` : 'is-empty'} ${epic ? 'glow' : ''}" data-act="slot" data-slot="${id}" data-owner="${owner}">
     ${it ? itemGlyph(it) : `<span class="tile-ico">${slotIcon(id)}</span>`}<span class="doll-name">${slot.name}</span>${it ? `<small>Liv. ${it.ilvl}${it.plus ? ` · +${it.plus}` : ''}</small>` : ''}</button>`;
 }
@@ -88,7 +89,7 @@ function heroPage(state) {
   const cap = levelCapOf(p); const need = p.level >= cap ? 0 : xpToNext(p.level); const pct = need ? Math.min(100, (p.xp / need) * 100) : 100;
   const modLines = describeMods(mods); const toSpend = freePoints(p) - sumAlloc(ui.draft);
   const tier = heroTier(state); const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state);
-  const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass) : null;
+  const wt = itemWeaponTrait(w, p.subclass);
   const asc = ascCount(state); const at = asc ? ascTier(asc) : null; const mb = mountBadge(state);
   const header = `<section class="card hero-card el-${el.id} ${asc ? 'asc' : ''}" style="--aura:${aura}${at ? `;--ac:${at.color}` : ''}">
     <div class="avatar-wrap"><img class="avatar" src="${lookFace(look.id)}" alt="">${asc ? ascBadge(state, 40, 'av-asc') : ''}</div>
@@ -105,7 +106,7 @@ function heroPage(state) {
       ${fold('bonus', 'Bonus attivi', modLines.length ? `<ul class="mods">${modLines.map((m2) => `<li>${esc(m2)}</li>`).join('')}</ul>` : '<p class="muted">Nessun bonus attivo.</p>', { note: `${modLines.length}` })}
       ${fold('talenti', 'Talenti', `<div class="talents"><div><span class="chip el-${el.id}">${elementIcon(el.id)} ${el.name}</span><p><b>${el.passiveName}.</b> ${el.passiveText}</p>
         <p class="muted small">Vantaggio su ${ELEMENTS[el.beats].name} (+25% danno) · Debole contro ${ELEMENTS[el.weakTo].name} (-20%). Gli oggetti del tuo elemento ricevono +10% alle statistiche (sintonia).</p></div>
-        <div><span class="chip">${sub.name}</span><p><b>Passiva.</b> ${sub.passive}</p>${wt ? `<p class="small"><b>Arma ${esc(wt.name)}.</b> ${esc(wt.text)}</p>` : ''}</div></div>`)}
+        <div><span class="chip">${sub.name}</span><p><b>Passiva.</b> ${sub.passive}</p>${wt ? `<p class="small"><b>Arma ${esc(wt.name)}${wt.mastery ? ' · Maestria' : ''}.</b> ${esc(wt.text)}</p>` : ''}</div></div>`)}
       ${fold('risorse', 'Risorse', `<div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div><p class="muted small">I materiali arrivano da missioni, boss e smantellando oggetti: servono nella Forgia.</p>`)}`;
   } else if (ui.hTab === 'abil') body = abilitiesCard(state);
   else if (ui.hTab === 'mount') body = mountScreen(state);
@@ -143,7 +144,7 @@ function companionPage(state, sub) {
   const abil = s.abilities.map((a) => { const open = cl >= a.lv; return `<div class="abil ${open ? '' : 'locked'}" data-tip-title="${esc(a.name)}" data-tip="${esc(`${a.text}\nRicarica: ${a.cd} turni.`)}">
       <span class="abil-ico">${open ? icon('star') : icon('lock')}</span><div><b>${esc(a.name)}</b><small>${open ? esc(a.text) : `Livello ${a.lv}`}</small></div></div>`; }).join('');
   const stat = (k, v) => `<li><span>${statIcon(k)} ${STAT_INFO[k].name}</span><b>${fmtStat(k, v)}</b></li>`;
-  const wt = w && w.sub === sub ? weaponTrait(sub) : null;
+  const wt = itemWeaponTrait(w, sub);
   return `<section class="card hero-card el-${el.id}" style="--aura:${el.glow}">
       <img class="avatar" src="${lookFace(def.look)}" alt="">
       <div class="hero-info"><h1 class="hero-name">${esc(def.name)}</h1><div class="hero-sub">${esc(def.title)} · ${esc(s.name)}</div>

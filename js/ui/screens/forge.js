@@ -1,6 +1,6 @@
 // Schermata Forgia: forgiatura a timer, potenzia e riforgia, fusione ibrida, smantellamento
 import { slotsFor, SLOT_MAP, RARITY_MAP, STAT_LABEL } from '../../data/items.js';
-import { ZONES, ZONE_MAP } from '../../data/missions.js';
+import { ZONES, ZONE_MAP, zoneVisible } from '../../data/missions.js';
 import { hasShield } from '../../data/gear.js';
 import { PLUS_BONUS } from '../../systems/stats.js';
 import * as F from '../../systems/forge.js';
@@ -28,7 +28,7 @@ function craftCard(state) {
   const slots = slotList(state); if (!slots.some((s) => s.id === ui.craft.slot)) ui.craft.slot = 'arma';
   const c = ui.craft; const zone = ZONE_MAP[c.zone] || ZONES[0]; const cost = F.craftCost(state, zone);
   const locked = p.level < zone.minLv; const can = !locked && F.canPay(state, cost) && state.bag.length < 40;
-  const zchips = ZONES.map((z) => `<button type="button" class="zone-chip sm ${z.id === zone.id ? 'selected' : ''} ${p.level < z.minLv ? 'locked' : ''}" data-act="craft-zone" data-zone="${z.id}">${p.level < z.minLv ? icon('lock') : ''}<span>${z.id}</span></button>`).join('');
+  const zchips = ZONES.filter((z) => zoneVisible(state, z)).map((z) => `<button type="button" class="zone-chip sm ${z.id === zone.id ? 'selected' : ''} ${p.level < z.minLv ? 'locked' : ''}" data-act="craft-zone" data-zone="${z.id}">${p.level < z.minLv ? icon('lock') : ''}<span>${z.id}</span></button>`).join('');
   const schips = slots.map((s) => `<button type="button" class="chip-btn ${c.slot === s.id ? 'selected' : ''}" data-act="craft-slot" data-slot="${s.id}" aria-label="${s.name}">${slotIcon(s.id)}</button>`).join('');
   return `<section class="card craft"><p class="muted small">Crea un oggetto del tipo scelto, <b>Raro o migliore</b>, con il livello della zona (arma, armatura e scudo sono della tua sottoclasse). Richiede ${F.CRAFT_MINS} minuti.</p>
     <h4 class="sub">Zona dei materiali</h4><div class="zone-chips">${zchips}</div>
@@ -41,10 +41,10 @@ function fuseCard(state) {
   const f = ui.fuse; const slots = slotList(state); if (!slots.some((s) => s.id === f.slot)) f.slot = 'arma';
   const sel = f.sel.map((id) => state.bag.find((i) => i.id === id)).filter(Boolean); f.sel = sel.map((i) => i.id);
   const first = sel[0];
-  const cands = state.bag.filter((i) => i.slot === f.slot && !i.locked && (!first || (i.sub || null) === (first.sub || null))).sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl);
+  const cands = state.bag.filter((i) => i.slot === f.slot && !i.locked && (!first || F.fuseKey(i) === F.fuseKey(first))).sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl);
   const schips = slots.map((s) => `<button type="button" class="chip-btn ${f.slot === s.id ? 'selected' : ''}" data-act="fuse-slot" data-slot="${s.id}" aria-label="${s.name}">${slotIcon(s.id)}</button>`).join('');
   const info = F.fusionInfo(state, sel); const elems = [...new Set(sel.flatMap(F.elementsOf))];
-  return `<section class="card fuse"><p class="muted small">Fondi <b>3 oggetti dello stesso tipo</b> (e stessa sottoclasse) con almeno 2 elementi diversi: ottieni un oggetto <b>ibrido</b> di rarità superiore, che eredita 2 affissi e ha danno elementale doppio.</p>
+  return `<section class="card fuse"><p class="muted small">Fondi <b>3 oggetti dello stesso tipo</b> (stessa sottoclasse; per le armi, stesso elemento) con almeno 2 elementi diversi: ottieni un oggetto <b>ibrido</b> di rarità superiore, che eredita 2 affissi e ha danno elementale doppio.</p>
     <div class="filter-row wrapf">${schips}</div>
     ${cands.length ? `<div class="grid">${cands.map((i) => itemTile(i, 'fuse-toggle', f.sel.includes(i.id) ? 'sel' : '')).join('')}</div>` : `<p class="muted small">Nessun oggetto di questo tipo nello zaino.</p>`}
     <div class="fuse-sum"><span>Scelti <b>${sel.length}/3</b></span>${elems.length ? `<span class="fuse-els">${elems.map((e) => `<i class="el-${e}">${elementIcon(e)}</i>`).join('')}</span>` : ''}
@@ -92,7 +92,7 @@ export function forgeItemModalHtml(state, id, msg = '') {
   const inBag = f.where === 'bag'; const y = F.dismantleYield(item);
   return `<div class="item-head r-${item.rarity}"><div class="item-ico ${src ? 'is-art' : ''}">${src ? `<img class="art-img" src="${src}" alt="" onerror="this.style.display='none'">` : slotIcon(item.slot)}</div>
       <div><h3 class="item-name">${esc(itemTitle(item))}</h3><div class="muted">${r.name} · ${SLOT_MAP[item.slot].name} · Liv. ${item.ilvl}${f.where === 'equipped' ? ' · equipaggiato' : ''}</div>${elementTag(state, item)}</div></div>
-    ${traitBlock(item)}
+    ${traitBlock(item, state.player.subclass)}
     ${msg ? `<div class="forge-msg ${msg.startsWith('✔') ? 'ok' : 'ko'}">${esc(msg)}</div>` : ''}
     <h4 class="sub">Potenziamento · +${plus} / +${F.MAX_PLUS}</h4>
     <div class="plusbar">${Array.from({ length: F.MAX_PLUS }, (_, i) => `<i class="${i < plus ? 'on' : ''}"></i>`).join('')}</div>

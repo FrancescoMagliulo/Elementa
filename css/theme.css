@@ -34,3 +34,4 @@ h1,h2,h3,h4{margin:0} p{margin:0 0 8px} .muted{color:var(--muted)} .small{font-s
 .count{margin-left:auto;color:var(--muted);font:600 12px var(--sans);letter-spacing:0} .count.full{color:var(--bad)}
 .sub{font:700 12px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.r-ascesi{--rc:#fff2c4}

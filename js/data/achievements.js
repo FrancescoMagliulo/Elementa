@@ -15,6 +15,8 @@ export const ACHIEVEMENTS = [
   { id: 'oro', name: 'Tesoriere', text: 'Guadagna oro', key: 'goldEarned', tiers: [10000, 200000, 2000000] },
   { id: 'dungeon', name: 'Signore dei Portali', text: 'Completa i super dungeon (portale più alto)', key: 'dungeonBest', tiers: [1, 5, 10] },
   { id: 'torre', name: 'Scalatore della Torre', text: 'Raggiungi un piano della Torre infinita', key: 'towerBest', tiers: [10, 30, 75] },
+  { id: 'ascesi', name: 'Equipaggiamento dell’Ascesa', text: 'Ottieni pezzi Ascesi', key: 'ascesiFound', tiers: [1, 5, 15] },
+  { id: 'firma', name: 'Arma Leggendaria', text: 'Ottieni armi firma', key: 'sigFound', tiers: [1, 3, 9] },
   { id: 'mitici', name: 'Oltre la Leggenda', text: 'Ottieni oggetti Mitici', key: 'mythicFound', tiers: [1, 3, 8] },
   { id: 'scavi', name: 'Scavatore', text: 'Completa scavi nella miniera', key: 'digsDone', tiers: [5, 40, 200] },
   { id: 'miniera', name: 'Minatore', text: 'Porta la miniera al livello', key: 'mineLevel', tiers: [5, 12, 20] },

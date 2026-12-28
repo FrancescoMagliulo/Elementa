@@ -87,20 +87,30 @@ export function playBattle(f) {
         case 'start': applyHp(ev); break;
         case 'cast': {
           if (!isHeroSide(ev.a)) { const bu = $u(ev.a); if (bu) bu.classList.remove('charging'); }
-          abilPop(ev.a, ev.abil); log(`${nm(ev.a)} usa <i>${esc(ev.abil)}</i>`, 'abil');
+          abilPop(ev.a, ev.abil); log(`${nm(ev.a)} usa <i>${esc(ev.abil)}</i>`, ev.ult ? 'abil ult' : 'abil');
+          if (ev.ult && !S.skipped) { // abilità più forte: sipario scuro, raggio di luce e nome in grande
+            const ub = document.createElement('div'); ub.className = 'b-ult'; ub.textContent = ev.abil; root.appendChild(ub); setTimeout(() => ub.remove(), 1500 / S.speed);
+            playFx('ult', art(ev.a), [art(ev.a)]); await sleep(520);
+          }
           const ms = playFx(ev.fx, art(ev.a), ev.tg.map((t) => art(t)));
           await sleep(Math.min(ms * 0.5, 620)); break;
         }
         case 'hit': {
           const heroSide = isHeroSide(ev.a);
+          const wk = heroSide && meta[ev.a] && meta[ev.a].weapon ? meta[ev.a].weapon : null; const bossHit = !heroSide && meta[ev.a] && meta[ev.a].kind === 'boss';
           if (ev.basic || ev.heavy) { flash(ev.a, heroSide ? 'lunge-up' : 'lunge-down', 380); if (heroSide) swing(ev.a); await sleep(190); }
           flash(ev.t, 'hurt', 320);
-          if (!S.skipped) hitSparks(art(ev.t), ev.crit ? '#ffd45a' : elColor(meta[ev.a].element), ev.crit);
-          if (ev.crit) shakeScreen(5, 260);
-          float(ev.t, `${ev.blocked ? 'ðŸ›¡ ' : ''}-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : isHeroSide(ev.t) ? 'dmg-me' : 'dmg');
+          if (!S.skipped) {
+            // colpo base: animazione propria del tipo di arma (nemici: artigli)
+            if (ev.basic && !ev.combo) { playFx(`w-${wk ? wk.kind : 'claw'}`, art(ev.a), [art(ev.t)]); if (wk && wk.sig) playFx('w-sig', art(ev.a), [art(ev.t)]); }
+            else if (ev.basic && ev.combo) playFx(`w-${wk ? wk.kind : 'claw'}`, art(ev.a), [art(ev.t)]);
+            hitSparks(art(ev.t), ev.crit ? '#ffd45a' : elColor(meta[ev.a].element), ev.crit);
+            if (ev.crit) { playFx('critburst', art(ev.a), [art(ev.t)]); root.classList.remove('crit-zoom'); void root.offsetWidth; root.classList.add('crit-zoom'); setTimeout(() => root && root.classList.remove('crit-zoom'), 360 / S.speed); await sleep(150); }
+          }
+          float(ev.t, `${ev.blocked ? '🛡 ' : ''}-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : isHeroSide(ev.t) ? 'dmg-me' : 'dmg');
           applyHp(ev);
           log(`${nm(ev.a)} colpisce ${nm(ev.t)}: <b>-${fmt(ev.d)}</b>${ev.crit ? ' <u>critico!</u>' : ''}${ev.lucky ? ' <u>fortuna!</u>' : ''}${ev.em > 1 ? ' <span class="adv">vantaggio elementale</span>' : ev.em < 1 ? ' <span class="res">resistito</span>' : ''}${ev.blocked ? ' <span class="res">(bloccato)</span>' : ''}${ev.abs ? ' <span class="res">(scudo)</span>' : ''}${ev.kill ? ` — <b>${esc(meta[ev.t].name)} cade</b>` : ''}`, isHeroSide(ev.t) ? 'in' : 'out');
-          if (ev.kill && !isHeroSide(ev.t)) { const u = $u(ev.t); if (u) u.classList.add('ko'); }
+          if (ev.kill && !isHeroSide(ev.t)) { const u = $u(ev.t); if (u) { if (!S.skipped) playFx(meta[ev.t] && meta[ev.t].kind === 'boss' ? 'finisher-boss' : 'finisher', art(ev.a), [art(ev.t)]); u.classList.add('ko'); } if (meta[ev.t] && meta[ev.t].kind === 'boss' && !S.skipped) await sleep(500); }
           await sleep(ev.kill ? 560 : (ev.basic || ev.heavy ? 300 : 230)); break;
         }
         case 'miss': flash(ev.t, 'dodge', 360); float(ev.t, 'Schivata', 'miss'); log(`${nm(ev.t)} schiva l’attacco di ${nm(ev.a)}`, 'miss'); await sleep(340); break;
@@ -150,6 +160,12 @@ export function playBattle(f) {
     });
     (async () => {
       await sleep(550);
+      const bossU = f.enemies.find((e) => e.kind === 'boss');
+      if (bossU && !S.skipped) { // ingresso del boss: sipario rosso, onda d'urto e nome
+        const bn = document.createElement('div'); bn.className = 'b-bossname'; bn.innerHTML = `<small>BOSS</small><b>${esc(bossU.name)}</b>`; root.appendChild(bn); setTimeout(() => bn.remove(), 1900 / S.speed);
+        const bu = $u(bossU.id); if (bu) { bu.classList.add('boss-in'); setTimeout(() => bu.classList.remove('boss-in'), 1100 / S.speed); }
+        playFx('bossintro', art(bossU.id), [art(bossU.id)]); await sleep(1250);
+      }
       for (const ev of f.events) { if (S.skipped) break; if (ev.k === 'end') break; await play(ev); }
       if (!root) return;
       const last = [...f.events].reverse().find((e) => e.hp);

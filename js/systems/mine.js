@@ -1,5 +1,5 @@
 // Miniera, pietre e incavi (v0.9)
-import { MINE, MINE_UNLOCK_LEVEL, MINE_MAX, GRADES, STONES, STONE_MAP, stoneKey, parseKey, fuseChance, fuseCost, SOCKETS_MAX, SOCKET_COST, removeCost, socketMax, PASSIVE_SHARE, DIG_DEPTH_MAP, DIG_DUR_MAP, DIG_FOCUS, digSlots, digUpgradeChance, digCost, digStones, digMineral } from '../data/mine.js';
+import { MINE, MINE_UNLOCK_LEVEL, MINE_MAX, GRADES, STONES, STONE_MAP, stoneKey, parseKey, fuseChance, fuseCost, SOCKETS_MAX, socketCap, SOCKET_COST, removeCost, socketMax, PASSIVE_SHARE, DIG_DEPTH_MAP, DIG_DUR_MAP, DIG_FOCUS, digSlots, digUpgradeChance, digCost, digStones, digMineral } from '../data/mine.js';
 import { rand, pick, chance, uid } from '../core/rng.js';
 import { track, trackMax } from './track.js';
 export const freshMine = () => ({ level: 1, stock: {}, mineral: 0, since: null, focus: 'casuale', made: 0, digs: [] });
@@ -62,7 +62,7 @@ export function fuseAll(state, id, g) {
 export const gemsOf = (item) => item.gems || (item.gems = []);
 export function addSocketInfo(state, item) {
   if (!item) return { ok: false, reason: 'Oggetto non trovato' };
-  if ((item.sockets || 0) >= SOCKETS_MAX) return { ok: false, reason: 'Incavi al massimo (3)' };
+  if ((item.sockets || 0) >= socketCap(item)) return { ok: false, reason: `Incavi al massimo (${socketCap(item)})` };
   const gold = SOCKET_COST(item, item.sockets || 0); return { ok: state.player.gold >= gold, gold, reason: state.player.gold >= gold ? '' : 'Oro insufficiente' };
 }
 export function addSocket(state, item) {

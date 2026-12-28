@@ -7,6 +7,7 @@ import { freshMine } from './mine.js';
 import { freshDungeon, freshTower } from './dungeon.js';
 import { PORTALS } from '../data/dungeons.js';
 import { hasShield } from '../data/gear.js';
+import { isTopRarity } from '../data/items.js';
 export const freshRebirth = () => ({ count: 0, stars: 0, total: 0, tree: {} });
 export const treeLevel = (state, id) => (state.rebirth.tree && state.rebirth.tree[id]) || 0;
 // Bonus permanenti delle Stelle (vanno in collectMods)
@@ -25,13 +26,13 @@ export function buyTree(state, id) {
 const allGear = (state) => [...state.bag, ...Object.values(state.equipped).filter(Boolean)];
 export function rebirthPreview(state) {
   const bossBest = Object.values(state.bossBest || {}).reduce((a, b) => a + b, 0); const portals = Object.values(state.dungeon.cleared || {}).filter((n) => n > 0).length;
-  const mythics = allGear(state).filter((i) => i.rarity === 'mitico').length;
+  const mythics = allGear(state).reduce((n, i) => n + (i.rarity === 'ascesi' ? 2 : i.rarity === 'mitico' ? 1 : 0), 0);
   const stars = starFormula({ bossBest, portals, tower: state.tower.best || 0, mythics, count: state.rebirth.count });
   return { stars, bossBest, portals, tower: state.tower.best || 0, mythics, can: state.player.level >= levelCapOf(state.player), reason: state.player.level >= levelCapOf(state.player) ? '' : `Si sblocca al livello ${levelCapOf(state.player)}` };
 }
 // Oggetti che si possono scegliere per portarli con te (i Mitici si tengono sempre)
-export const keepCandidates = (state) => allGear(state).filter((i) => i.rarity !== 'mitico');
-export const keepAlways = (state) => allGear(state).filter((i) => i.rarity === 'mitico');
+export const keepCandidates = (state) => allGear(state).filter((i) => !isTopRarity(i));
+export const keepAlways = (state) => allGear(state).filter((i) => isTopRarity(i));
 export function rebirth(state, pickedIds = [], now = Date.now()) {
   const pv = rebirthPreview(state); if (!pv.can) return { error: pv.reason };
   const cand = keepCandidates(state); const picked = pickedIds.slice(0, KEEP_PICK).map((id) => cand.find((i) => i.id === id)).filter(Boolean);

@@ -4,7 +4,8 @@
 // Il giocatore usa le abilità della sua sottoclasse (livello 1, 15 e 30). Se cade, i compagni attivi subentrano uno alla volta.
 import { ELEMENTS } from '../data/elements.js';
 import { abilitiesFor } from '../data/classes.js';
-import { weaponTrait, shieldTrait, WEAPON_KIND, heroTier } from '../data/gear.js';
+import { shieldTrait, heroTier } from '../data/gear.js';
+import { itemWeaponTrait, weaponInfo, NATIVE_TYPE, WEAPON_TYPES } from '../data/weapons.js';
 import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage, challengeMul, bossDef } from '../data/enemies.js';
 import { RISK } from '../data/missions.js';
 import { ringMul } from './prestige.js';
@@ -22,14 +23,14 @@ export const POSTURES = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Nell'ultima zona i nemici seguono il livello dell'eroe anche oltre il 100 (dopo le Rinascite)
-export const zoneHi = (zone, lvl) => (zone.id >= 10 ? Math.max(zone.maxLv, lvl) : zone.maxLv);
+export const zoneHi = (zone, lvl) => (zone.id >= 12 ? Math.max(zone.maxLv, lvl) : zone.maxLv);
 const elementMul = (att, def) => (ELEMENTS[att].beats === def ? 1.25 : ELEMENTS[def].beats === att ? 0.8 : 1);
 
 export function playerUnit(state, posture = 'bil') {
   RING = ringMul(state);
   const { stats, mods } = computeStats(state); const p = state.player; const po = POSTURES[posture] || POSTURES.bil;
   const w = state.equipped.arma; const sh = state.equipped.scudo;
-  const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass).combat : {};
+  const wtr = itemWeaponTrait(w, p.subclass); const wt = wtr ? wtr.combat : {};
   const sht = sh && sh.sub === p.subclass && shieldTrait(p.subclass) ? shieldTrait(p.subclass).combat : {};
   return { id: 'p', side: 'p', name: p.name, element: p.element, lvl: p.level, sub: p.subclass, abils: abilitiesFor(p.subclass, p.level),
     maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht, posture, mfx: mountFx(state) };
@@ -61,11 +62,12 @@ export const unitMeta = (u) => ({ id: u.id, name: u.name, element: u.element, im
 export function heroMeta(state, hero) {
   const p = state.player; const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state);
   return { id: 'p', name: p.name, element: p.element, look: lookOf(p).id, aura: auraColor(p), maxHp: hero.maxHp, lvl: p.level, sub: p.subclass, tier: heroTier(state),
-    weapon: w ? { img: itemImage(w), rarity: w.rarity, kind: WEAPON_KIND[w.sub || p.subclass] || 'slash' } : null,
+    weapon: w ? { img: itemImage(w), rarity: w.rarity, kind: weaponKind(w, p.subclass), sig: !!(w.wt && weaponInfo(w.wt).sig) } : null,
     shield: sh ? { img: itemImage(sh) } : null, mount: m && !isEgg(m) ? { img: mountImage(state.mounts.active, m.stage), name: state.mounts.active } : null };
 }
+const weaponKind = (item, sub) => (item && item.wt ? weaponInfo(item.wt).kind : (WEAPON_TYPES[NATIVE_TYPE[sub]] || {}).kind || 'slash');
 export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true,
-  weapon: u.weaponItem ? { img: itemImage(u.weaponItem), rarity: u.weaponItem.rarity, kind: WEAPON_KIND[u.sub] || 'slash' } : { kind: WEAPON_KIND[u.sub] || 'slash' } });
+  weapon: u.weaponItem ? { img: itemImage(u.weaponItem), rarity: u.weaponItem.rarity, kind: weaponKind(u.weaponItem, u.sub), sig: !!(u.weaponItem.wt && weaponInfo(u.weaponItem.wt).sig) } : { kind: weaponKind(null, u.sub) } });
 
 export function simulate(player, enemies, { log = false, maxActions = 300, companions = [], summon = null, heroHp = 1, compHp = null } = {}) {
   const mk = (u) => ({ ...u, hp: u.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: {}, st: {}, acts: 0, wt: u.wt || {}, sht: u.sht || {} });
@@ -130,7 +132,7 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
     const targets = ab.hits === 'all' ? tg : tg.slice(0, ab.hits || 1);
     let m = ab.byCount ? ab.byCount[Math.min(targets.length, 3) - 1] : ab.mult;
     const aoe = ab.hits === 'all' || targets.length > 1; if (m && aoe && h.mods) m *= 1 + (h.mods.aoePct || 0) / 100;
-    push({ k: 'cast', a: h.id, abil: ab.name, fx: ab.fx, tg: targets.map((t) => t.id) });
+    push({ k: 'cast', a: h.id, abil: ab.name, fx: ab.fx, tg: targets.map((t) => t.id), ult: ab === h.abils[h.abils.length - 1] && h.abils.length >= 3 });
     if (ab.haste) { h.st.haste = ab.haste + (h.wt.hasteBonus || 0); push({ k: 'buff', a: h.id, text: 'Velocità e Critico' }); }
     if (ab.shield) { h.shield = Math.round(h.maxHp * ab.shield); h.shieldT = ab.shieldT || 3; push({ k: 'shield', a: h.id, amt: h.shield }); }
     if (ab.regen) { h.st.regen = ab.regen; push({ k: 'buff', a: h.id, text: 'Rigenerazione' }); }
@@ -154,12 +156,15 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
     for (const ab of h.abils) if ((h.cd[ab.name] || 0) > 0) h.cd[ab.name] -= 1;
     const ab = [...h.abils].reverse().find((a) => !(h.cd[a.name] > 0) && (!a.cond || h.hp / h.maxHp <= a.cond.hpBelow));
     if (ab) { h.cd[ab.name] = ab.cd; runAbility(h, ab, tg); return; }
-    const t = tg[0]; const r = strike(h, t, 1, { pierce: h.wt.pierce || 0, basic: true });
+    const t = tg[0]; const first = !h.opened;
+    const r = strike(h, t, 1, { pierce: h.wt.pierce || 0, basic: true, sureCrit: !!(first && h.wt.opener) });
+    if (!r.miss) h.opened = true; // se il primo colpo viene schivato, l'Affondo resta pronto per il successivo
     if (!r.miss && t.hp > 0) {
       if (h.wt.stun && !t.boss && rand() < h.wt.stun) { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Stordito' }); }
     }
     if (!r.miss && h.wt.leech) heal(h, h.maxHp * h.wt.leech * healPct(h), 'Rigogliosa');
     if (h.wt.quick && rand() < h.wt.quick) { const t2 = alive()[0]; if (t2) strike(h, t2, 0.5, { basic: true, combo: true }); }
+    if (h.wt.cleave && rand() < h.wt.cleave) { const o = alive().filter((x) => x !== t); if (o.length) strike(h, o[0], 0.6, { basic: true, combo: true }); }
   }
   function enemyAct(e) {
     if (e.st.stun) { delete e.st.stun; push({ k: 'skip', a: e.id }); return; }

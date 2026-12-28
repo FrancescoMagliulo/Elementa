@@ -9,7 +9,8 @@ import { INVENTORY_CAP, ILVL_CAP } from '../data/items.js';
 import { rand, randInt, pickWeighted, pick, chance, uid } from '../core/rng.js';
 import { playerUnit, buildEncounter, buildBoss, simulate, unitMeta, heroMeta, companionMeta, enemyUnit } from './combat.js';
 import { activeCompanions } from './companions.js';
-import { generateItem } from './loot.js';
+import { generateItem, rollAscesi, rollSignature, rebirthsOf } from './loot.js';
+import { ASC_DROP, SIG_DROP } from '../data/prestige.js';
 import { computeStats } from './stats.js';
 import { addXp, xpToNext, sellValue } from './progression.js';
 import { goldPerLevel } from './allocation.js';
@@ -150,6 +151,9 @@ export function finishDungeon(state, how, out = {}, now = Date.now()) {
     const il = Math.min(ILVL_CAP, p.minLv + 12); const ctx = { sub: state.player.subclass, lvl: state.player.level, mates: state.team.owned };
     const loot = [generateItem({ ilvl: il, rarityId: 'epico', luck: stats.FOR, ctx }), generateItem({ ilvl: il, rarityId: 'leggendario', luck: stats.FOR, ctx })];
     if (firstClear || chance(DUNGEON.repeatMythic)) { const m = generateItem({ ilvl: il, rarityId: 'mitico', ctx }); loot.push(m); res.mythic = m; }
+    // v0.12: dopo la prima Rinascita i portali dal 3° in poi danno anche un pezzo Ascesi; i portali 5 e 10 la prima volta danno l'arma firma
+    if (rebirthsOf(state) >= 1 && p.id >= ASC_DROP.dungeonMinPortal) { const a = rollAscesi(state, firstClear ? 1 : ASC_DROP.dungeonRepeat, il, stats.FOR); if (a) { loot.push(a); res.ascesi = a; } }
+    { const g = rollSignature(state, firstClear && SIG_DROP.dungeonFirstPortals.includes(p.id) ? 1 : SIG_DROP.dungeonRepeat, il); if (g) { loot.push(g); res.signature = g; } }
     giveItems(state, [...run.loot, ...loot], res);
     state.dungeon.cleared[p.id] = (state.dungeon.cleared[p.id] || 0) + 1; trackMax(state, 'dungeonBest', Math.max(...Object.keys(state.dungeon.cleared).map(Number)));
     track(state, 'dungeonWins'); res.unlockedNext = p.id < PORTALS.length && firstClear ? p.id + 1 : null;
@@ -161,7 +165,7 @@ export function retreatDungeon(state) { return finishDungeon(state, 'retreat'); 
 
 // ---------- Torre infinita ----------
 export function towerFloorInfo(floor) {
-  const boss = floor % TOWER.bossEvery === 0; const zoneId = (Math.floor((floor - 1) / 10) % 10) + 1; const lvl = Math.round(clamp(TOWER.lvBase + floor * TOWER.lvPerFloor, TOWER.lvBase, TOWER.lvMax));
+  const boss = floor % TOWER.bossEvery === 0; const zoneId = (Math.floor((floor - 1) / 10) % 12) + 1; const lvl = Math.round(clamp(TOWER.lvBase + floor * TOWER.lvPerFloor, TOWER.lvBase, TOWER.lvMax));
   return { floor, boss, zoneId, lvl, power: TOWER.powerBase + TOWER.powerPerFloor * floor, mythic: boss && floor % TOWER.mythicEvery === 0, challenge: TOWER.bossChallengeBase + Math.floor(floor / 10) };
 }
 export function climbTower(state, now = Date.now()) {
@@ -181,6 +185,8 @@ export function climbTower(state, now = Date.now()) {
     pl.gold += res.gold; res.levelUps = addXp(pl, res.xp); res.levelTo = pl.level; res.mountUp = gainMountXp(state, res.xp);
     const ctx = { sub: pl.subclass, lvl: pl.level, mates: state.team.owned }; const stats = computeStats(state).stats; const il = Math.min(ILVL_CAP, Math.max(20, info.lvl));
     const loot = [];
+    if (info.boss) { const a = rollAscesi(state, info.mythic ? 1 : ASC_DROP.towerBoss, il, stats.FOR); if (a) { loot.push(a); res.ascesi = a; } }
+    if (info.boss && info.floor % SIG_DROP.towerEvery === 0) { const g = rollSignature(state, SIG_DROP.towerChance, il); if (g) { loot.push(g); res.signature = g; } }
     if (info.boss) { loot.push(generateItem({ ilvl: il, rarityId: 'leggendario', luck: stats.FOR, ctx })); if (info.mythic) loot.push(generateItem({ ilvl: il, rarityId: 'mitico', ctx })); }
     else if (chance(0.25)) loot.push(generateItem({ ilvl: il, minRarity: 'raro', luck: stats.FOR, ctx }));
     for (const it of loot) { if (state.bag.length < INVENTORY_CAP) { state.bag.push(it); res.items.push(it); onItemAcquired(state, it); } else { const v = sellValue(it); pl.gold += v; res.sold.count += 1; res.sold.gold += v; } }

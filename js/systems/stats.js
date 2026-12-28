@@ -3,7 +3,8 @@ import { ELEMENTS } from '../data/elements.js';
 import { SUBCLASSES } from '../data/classes.js';
 import { AFFIX_DEFS } from '../data/items.js';
 import { STAT_INFO } from '../data/stats.js';
-import { weaponTrait, shieldTrait } from '../data/gear.js';
+import { shieldTrait } from '../data/gear.js';
+import { itemWeaponTrait } from '../data/weapons.js';
 import { MAX_TIME_REDUCTION, BASE_OFFLINE_CAP_H } from '../data/missions.js';
 import { mountMods } from './mounts.js';
 import { archiveMods } from './archive.js';
@@ -17,7 +18,9 @@ export const emptyMods = () => ({ pctVIT: 0, pctATK: 0, pctDEF: 0, pctVEL: 0, fl
 export const addMods = (t, src) => { for (const [k, v] of Object.entries(src || {})) t[k] = (t[k] || 0) + v; };
 // v0.9: un oggetto molto più alto del tuo livello (oltre +12) funziona solo in parte: serve a bilanciare la Rinascita e i premi dei livelli di sfida alti.
 export const LEVEL_SLACK = 12;
-export const levelFactor = (item, level) => (item && item.ilvl > level + LEVEL_SLACK ? Math.pow(Math.max(0.05, (level + LEVEL_SLACK) / item.ilvl), 1.5) : 1);
+export const TOP_SLACK = 38;   // Mitici e Ascesi: limite più largo, così quelli portati con te dopo una Rinascita non si spengono (≈ un quarto della forza al livello 1)
+export const slackOf = (item) => (item && (item.rarity === 'mitico' || item.rarity === 'ascesi') ? TOP_SLACK : LEVEL_SLACK);
+export const levelFactor = (item, level) => (item && item.ilvl > level + slackOf(item) ? Math.pow(Math.max(0.05, (level + slackOf(item)) / item.ilvl), 1.5) : 1);
 export function collectMods(state, equipped = state.equipped) {
   const p = state.player; const mods = emptyMods(); const el = ELEMENTS[p.element];
   addMods(mods, el.mods);
@@ -30,7 +33,7 @@ export function collectMods(state, equipped = state.equipped) {
     }
     addMods(mods, gemMods(item, levelFactor(item, p.level)));
   }
-  const w = equipped.arma; if (w && w.sub === p.subclass) addMods(mods, weaponTrait(p.subclass).mods);
+  const wtr = itemWeaponTrait(equipped.arma, p.subclass); if (wtr) addMods(mods, wtr.mods);
   const sh = equipped.scudo; if (sh && sh.sub === p.subclass && shieldTrait(p.subclass)) addMods(mods, shieldTrait(p.subclass).mods);
   addMods(mods, mountMods(state)); addMods(mods, archiveMods(state)); addMods(mods, starMods(state));
   mods.timeRed = Math.min(MAX_TIME_REDUCTION, mods.timeRed);

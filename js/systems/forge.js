@@ -1,11 +1,12 @@
 // Forgia: forgiatura a timer, potenziamento +1...+10, riforgiatura degli affissi, fusione ibrida, smantellamento
 import { RARITY_MAP, INVENTORY_CAP, AFFIX_DEFS } from '../data/items.js';
-import { ZONE_MAP } from '../data/missions.js';
+import { ZONE_MAP, zoneVisible } from '../data/missions.js';
 import { hasShield } from '../data/gear.js';
 import { collectMods, computeStats } from './stats.js';
 import { generateItem, makeAffix, affixTier } from './loot.js';
 import { onItemAcquired } from './acquire.js';
 import { releaseGems } from './mine.js';
+import { weaponInfo, isSig, subOfElement } from '../data/weapons.js';
 import { track, trackMax } from './track.js';
 import { randInt, randRange, pick, sample, chance } from '../core/rng.js';
 import { round1 } from '../core/format.js';
@@ -13,7 +14,7 @@ export const MAX_PLUS = 10;
 const CHANCE = [1, 1, 1, 1, 1, 0.85, 0.75, 0.65, 0.55, 0.45];
 export const CRAFT_MINS = 20;
 export const upgradeChance = (plus) => (plus >= MAX_PLUS ? 0 : CHANCE[plus]);
-export const matTier = (ilvl) => Math.min(10, Math.max(1, Math.ceil(ilvl / 10)));
+export const matTier = (ilvl) => Math.min(12, Math.max(1, Math.ceil(ilvl / 10)));
 export const matOf = (ilvl) => ZONE_MAP[matTier(ilvl)].material;
 const costMul = (state) => 1 - Math.min(0.5, collectMods(state).craftRed / 100);
 export function findAny(state, id) {
@@ -55,12 +56,15 @@ export function rerollAffix(state, id, index) {
   pay(state, c); item.affixes[index] = neu; item.rerolls = (item.rerolls || 0) + 1; track(state, 'craftOps');
   return { ok: true, old, neu };
 }
+// Chiave di fusione: le armi si fondono nella stessa famiglia di elemento, gli altri pezzi nella stessa sottoclasse
+export const fuseKey = (i) => (i.slot === 'arma' && i.wt ? `fam:${weaponInfo(i.wt).element}` : (i.sub || null));
 export const elementsOf = (item) => (item.hybrid ? item.hybrid : item.element ? [item.element] : []);
 export function fusionInfo(state, items) {
   const info = { ok: false, reason: '', cost: null, elements: [], outRarity: null };
   if (items.length !== 3) { info.reason = 'Scegli 3 oggetti dello stesso tipo'; return info; }
   if (items.some((i) => i.slot !== items[0].slot)) { info.reason = 'Devono essere dello stesso tipo'; return info; }
-  if (items.some((i) => (i.sub || null) !== (items[0].sub || null))) { info.reason = 'Devono essere della stessa sottoclasse'; return info; }
+  if (items.some((i) => fuseKey(i) !== fuseKey(items[0]))) { info.reason = items[0].slot === 'arma' ? 'Devono essere armi dello stesso elemento' : 'Devono essere della stessa sottoclasse'; return info; }
+  if (items.some((i) => i.rarity === 'mitico' || i.rarity === 'ascesi' || (i.wt && isSig(i.wt)))) { info.reason = 'Gli oggetti Mitici, Ascesi e le armi firma non si possono fondere'; return info; }
   if (items.some((i) => i.locked)) { info.reason = 'Un oggetto è bloccato'; return info; }
   info.elements = [...new Set(items.flatMap(elementsOf))];
   const ilvl = Math.max(...items.map((i) => i.ilvl)); const m = costMul(state);
@@ -76,7 +80,7 @@ export function fuse(state, ids) {
   const info = fusionInfo(state, items); if (!info.ok) return { error: info.reason || 'Fusione non valida' };
   const ilvl = Math.max(...items.map((i) => i.ilvl)); const { stats } = computeStats(state);
   pay(state, info.cost);
-  const out = generateItem({ ilvl, slotId: items[0].slot, rarityId: info.outRarity, luck: stats.FOR, ctx: items[0].sub ? { sub: items[0].sub, lvl: 1 } : null });
+  const out = generateItem({ ilvl, slotId: items[0].slot, rarityId: info.outRarity, luck: stats.FOR, ctx: items[0].wt ? { sub: subOfElement(weaponInfo(items[0].wt).element), lvl: 1 } : items[0].sub ? { sub: items[0].sub, lvl: 1 } : null, wt: items[0].wt || null });
   const hy = sample(info.elements, 2); out.hybrid = hy; out.element = hy[0];
   const pool = items.flatMap((i) => i.affixes.filter((a) => !a.unique)); const inherited = []; const used = new Set();
   for (const a of sample(pool, pool.length)) { if (inherited.length >= 2) break; if (used.has(a.key)) continue; used.add(a.key); inherited.push({ ...a }); }
@@ -108,6 +112,7 @@ export function startCraft(state, slotId, zoneId, now = Date.now()) {
   if (state.forge.job) return { error: 'La forgia è già al lavoro' };
   if (slotId === 'scudo' && !hasShield(state.player.subclass)) return { error: 'La tua sottoclasse non usa lo scudo' };
   if (state.player.level < zone.minLv) return { error: `Richiede livello ${zone.minLv}` };
+  if (!zoneVisible(state, zone)) return { error: `Richiede l’Ascesa ${zone.needRebirth}` };
   if (state.bag.length >= INVENTORY_CAP) return { error: 'Zaino pieno' };
   const c = craftCost(state, zone); if (!canPay(state, c)) return { error: 'Risorse insufficienti' };
   pay(state, c);

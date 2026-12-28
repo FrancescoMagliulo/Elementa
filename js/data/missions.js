@@ -21,9 +21,16 @@ export const ZONES = [
     desc: 'Una fortezza celeste precipitata sulla terra, custodita dai suoi angeli corrotti.', boss: 'L’Arcangelo Caduto', colors: ['#4a3b1a', '#120d05'] },
   { id: 10, name: 'Trono dell’Eclissi', minLv: 90, maxLv: 100, xp: 1600, gold: 10000, material: { id: 'eclissi', name: 'Frammenti d’Eclissi' },
     desc: 'Oltre il cielo, dove il sole si spegne e un imperatore siede sul trono del nulla.', boss: 'L’Imperatore dell’Eclissi', colors: ['#2a1450', '#07040f'] },
+  // Zone avanzate (v0.12): compaiono solo dopo la prima e la seconda Rinascita (needRebirth)
+  { id: 11, name: 'Dominio dei Draghi', minLv: 100, maxLv: 115, xp: 2100, gold: 15000, material: { id: 'scaglie', name: 'Scaglie di Drago' }, needRebirth: 1,
+    desc: 'Montagne vulcaniche dove regnano gli ultimi draghi, custodi di tesori e di rancori millenari.', boss: 'Il Drago Ancestrale', colors: ['#6a1d10', '#1c0805'] },
+  { id: 12, name: 'Cuore dell’Infinito', minLv: 115, maxLv: 130, xp: 2700, gold: 22000, material: { id: 'infinito', name: 'Frammenti d’Infinito' }, needRebirth: 2,
+    desc: 'Un vuoto cristallino di luce iridescente, dove ogni fine è solo un nuovo inizio.', boss: 'L’Entità dell’Infinito', colors: ['#24406a', '#080d1a'] },
 ];
 export const ZONE_MAP = Object.fromEntries(ZONES.map((z) => [z.id, z]));
 export const MAX_ZONE = ZONES.length;
+// Una zona è visibile solo se hai compiuto abbastanza Rinascite (le zone 1-10 sempre)
+export const zoneVisible = (state, z) => (z.needRebirth || 0) <= ((state.rebirth && state.rebirth.count) || 0);
 // unlockOff = livelli dopo l'inizio della zona a cui si sblocca quel tipo di missione (più sali nella zona, più missioni hai)
 export const MISSION_TYPES = [
   { id: 'rapida', name: 'Ricognizione', mins: 5, xpMul: 1, goldMul: 1, matMul: 1, rolls: 1, guarantee: null, unlockOff: 0 },

@@ -3,8 +3,9 @@
 export const MINE_UNLOCK_LEVEL = 40;
 export const MINE_MAX = 20;
 export const GRADES = 8;
-export const SOCKETS_BY_RARITY = { comune: 0, non_comune: 1, raro: 1, epico: 2, leggendario: 3, mitico: 3 };
-export const SOCKETS_MAX = 3;
+export const SOCKETS_BY_RARITY = { comune: 0, non_comune: 1, raro: 1, epico: 2, leggendario: 3, mitico: 3, ascesi: 4 };
+export const SOCKETS_MAX = 3;                       // massimo normale; gli oggetti Ascesi arrivano a 4
+export const socketCap = (item) => (item && item.rarity === 'ascesi' ? 4 : SOCKETS_MAX);
 // Valore di una pietra per grado (indice = grado − 1): percentuale per ATK/VIT/DEF, ridotta per VEL; valori fissi per le altre statistiche
 export const PCT_G = [0.6, 1.3, 2.1, 3.0, 4.0, 4.8, 5.4, 6.1];
 export const STONES = [
@@ -28,7 +29,7 @@ export function gemMods(item, factor = 1) {
   for (const gem of item.gems || []) { if (!gem) continue; const s = STONE_MAP[gem.t]; if (!s) continue; for (const [k, v] of Object.entries(s.mods(gem.g))) out[k] = (out[k] || 0) + v * factor; }
   return out;
 }
-export const socketMax = (item) => Math.min(SOCKETS_MAX, item.sockets || 0);
+export const socketMax = (item) => Math.min(socketCap(item), item.sockets || 0);
 // ---- Miniera ----
 export const MINE = {
   perHour: (lv) => 10 + 2 * lv,                    // pietre all'ora

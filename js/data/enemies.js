@@ -35,6 +35,10 @@ export const ZONE_ENEMIES = {
        boss: { key: 'b', name: 'L’Arcangelo Caduto', element: 'aria', role: 'boss', mech: { charge: { every: 4, mult: 2.4, name: 'Giudizio Oscuro' }, summon: { at: [0.66, 0.33], count: 1, mob: '1' }, shield: { at: [0.5], pct: 0.12 }, enrage: { after: 11 }, weak: 'terra' } } },
   10: { mobs: [m('1', 'Cacciatore del Vuoto', 'acqua', 'hunter'), m('2', 'Cavaliere dell’Eclissi', 'terra', 'std'), m('3', 'Divoratore di Stelle', 'aria', 'brute')],
        boss: { key: 'b', name: 'L’Imperatore dell’Eclissi', element: 'acqua', role: 'boss', mech: { charge: { every: 3, mult: 2.6, name: 'Eclissi Totale' }, summon: { at: [0.75, 0.5, 0.25], count: 1, mob: '1' }, regen: 0.015, enrage: { after: 10 }, weak: 'aria' } } },
+  11: { mobs: [m('1', 'Cucciolo di Drago', 'aria', 'hunter'), m('2', 'Cavaliere del Sangue di Drago', 'terra', 'std'), m('3', 'Golem di Scaglie', 'terra', 'brute')],
+       boss: { key: 'b', name: 'Il Drago Ancestrale', element: 'aria', role: 'boss', mech: { charge: { every: 3, mult: 2.6, name: 'Soffio del Drago' }, summon: { at: [0.7, 0.4], count: 1, mob: '1' }, shield: { at: [0.5], pct: 0.1 }, enrage: { after: 10 }, weak: 'terra' } } },
+  12: { mobs: [m('1', 'Eco Prismatico', 'aria', 'hunter'), m('2', 'Sentinella dell’Infinito', 'terra', 'brute'), m('3', 'Tessitore di Aurore', 'acqua', 'std')],
+       boss: { key: 'b', name: 'L’Entità dell’Infinito', element: 'acqua', role: 'boss', mech: { charge: { every: 3, mult: 2.7, name: 'Orbita dell’Infinito' }, summon: { at: [0.75, 0.5, 0.25], count: 1, mob: '1' }, shield: { at: [0.66, 0.33], pct: 0.1 }, regen: 0.015, enrage: { after: 9 }, weak: 'aria' } } },
 };
 export const enemyImage = (zoneId, key) => `assets/enemies/z${zoneId}_${key}.webp`;
 export const ENCOUNTERS = {
@@ -47,7 +51,7 @@ export const ENCOUNTERS = {
 };
 export const BALANCE = {
   hpBase: 40, hpLvl: 18, atkBase: 5, atkLvl: 2.1, defBase: 2, defLvl: 1.2, grow: 0.01,
-  zoneMul: [1, 1.05, 1.15, 1.6, 2.2, 2.18, 2.2, 2.25, 2.35, 2.48], eliteHp: 1.4, eliteAtk: 1.2, bossLvOff: 2, bossPower: 1.3, bossZoneScale: [1.5, 1.05, 0.773, 0.887, 0.674, 0.688, 0.757, 0.619, 0.563, 0.501],
+  zoneMul: [1, 1.05, 1.15, 1.6, 2.2, 2.18, 2.2, 2.25, 2.35, 2.48, 2.72, 3.32], eliteHp: 1.4, eliteAtk: 1.2, bossLvOff: 2, bossPower: 1.3, bossZoneScale: [1.5, 1.05, 0.773, 0.887, 0.674, 0.688, 0.757, 0.619, 0.563, 0.501, 0.548, 0.434],
   challengeStep: 0.07, maxChallenge: 30, recMul: 1.0, summonPower: 0.55, maxSummons: 3, enrageAtk: 1.35, enrageVel: 1.1, weakBonus: 1.25, guardCharged: 0.7,
   lossRewardPct: 0.4, bossCooldownMin: 30, bossLossCooldownMin: 10, bossXpMul: 40, bossGoldMul: 40, bossMats: 25,
 };

@@ -3,6 +3,7 @@ import { SAVE_VERSION } from './version.js';
 import { STAT_KEYS } from '../data/stats.js';
 import { ZONES } from '../data/missions.js';
 import { tierOfLevel, gearName } from '../data/gear.js';
+import { NATIVE_TYPE, weaponName } from '../data/weapons.js';
 import { SLOT_MAP, RARITY_MAP, PCT_STAT_KEYS, statGrowth } from '../data/items.js';
 import { starterGear } from '../systems/companions.js';
 import { freshDungeon, freshTower } from '../systems/dungeon.js';
@@ -40,7 +41,10 @@ function migrate(s) {
   // v0.6: equipaggiamento di sottoclasse a 20 livelli di qualità (si ricalcolano qualità e nome dal livello dell'oggetto)
   const allGear = () => [...s.bag, ...Object.values(s.equipped), ...Object.values((s.team && s.team.gear) || {}).flatMap((g) => Object.values(g))];
   for (const it of allGear()) {
-    if (it && it.sub) { it.tier = tierOfLevel(it.ilvl); try { it.name = gearName(it.sub, it.slot, it.tier); } catch (e) { /* ignora */ } }
+    // v0.12: le armi hanno un tipo (wt) invece della sottoclasse; i vecchi pezzi diventano l'arma nativa della loro sottoclasse
+    if (it && it.slot === 'arma' && it.sub && NATIVE_TYPE[it.sub]) { it.wt = NATIVE_TYPE[it.sub]; delete it.sub; }
+    if (it && it.slot === 'arma' && it.wt) { it.tier = tierOfLevel(it.ilvl); try { it.name = weaponName(it.wt, it.tier); } catch (e) { /* ignora */ } }
+    else if (it && it.sub) { it.tier = tierOfLevel(it.ilvl); try { it.name = gearName(it.sub, it.slot, it.tier); } catch (e) { /* ignora */ } }
   }
   // v0.9: incavi per le pietre (in base alla rarità) per tutti gli oggetti già esistenti
   for (const it of allGear()) { if (it && it.sockets === undefined) { it.sockets = SOCKETS_BY_RARITY[it.rarity] || 0; it.gems = []; } else if (it && !it.gems) it.gems = []; }

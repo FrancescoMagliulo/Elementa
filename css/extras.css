@@ -228,8 +228,8 @@ button.stone-row{cursor:pointer} .stone-row.on{border-color:var(--gold)}
 .fold-head b{font:700 13px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)} .fold-head small{margin-left:auto;color:var(--muted);font-size:12px}
 .fold-ar{margin-left:auto;display:grid;place-items:center;transition:transform .2s;color:var(--muted)} .fold-head small+.fold-ar{margin-left:6px} .fold-ar .ico{width:18px;height:18px;transform:rotate(-90deg)} .fold.open .fold-ar .ico{transform:rotate(90deg)}
 .fold-body{padding:0 14px 14px}
-.step{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font:700 13px var(--serif);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
-.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);font:700 12px var(--sans);font-style:normal}
+h4.step{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font:700 13px var(--serif);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+h4.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);font:700 12px var(--sans);font-style:normal}
 .posture-row{display:flex;align-items:center;gap:10px;justify-content:space-between} .posture-row .seg{flex:1;max-width:300px}
 .mob-row.small{margin-top:8px} .mob-row.small .mob{width:46px;height:46px}
 .boss-zone{padding:14px}
@@ -240,3 +240,16 @@ button.stone-row{cursor:pointer} .stone-row.on{border-color:var(--gold)}
 .hub+.section-title{margin-top:22px}
 .abil-card{margin-top:2px}
 h4.step{border:0;background:none;padding:0;box-shadow:none}
+
+/* ---------- v0.12 · Ascesi, armi firma, zone avanzate ---------- */
+.wr-ascesi{--wc:#fff2c4}
+.fig .wpn.wr-ascesi{animation:weaponIdle 3.6s ease-in-out infinite,weaponGlow 1.8s ease-in-out infinite}
+.tile.r-ascesi{background:linear-gradient(160deg,rgba(255,244,200,.22),rgba(255,214,120,.08) 40%,var(--panel2));border-color:#f4e1a0;box-shadow:0 0 0 1px rgba(255,242,196,.55),0 0 22px -4px rgba(255,226,140,.8)}
+.tile.r-ascesi::before{content:'★';position:absolute;left:4px;top:2px;font-size:12px;color:#fff2c4;text-shadow:0 0 8px #ffd36b;z-index:3}
+.tile.r-ascesi.glow::after{animation-duration:1.6s}
+.item-head.r-ascesi{border-color:#f4e1a0;box-shadow:0 0 34px -10px #ffe28a;background:linear-gradient(180deg,rgba(255,238,170,.14),transparent)}
+.item-head.r-ascesi .item-name{color:#fff2c4;text-shadow:0 0 14px rgba(255,214,120,.6)}
+.asc-banner{margin:12px 0 6px;padding:10px;border-radius:12px;text-align:center;font:800 16px var(--serif);letter-spacing:.07em;color:#2a1c05;background:linear-gradient(90deg,#c79a3a,#fff2c4,#c79a3a);background-size:200% 100%;animation:shine 2.6s linear infinite;box-shadow:0 0 30px -6px #ffe28a}
+.sig-banner{margin:8px 0 6px;padding:9px 10px;border-radius:12px;text-align:center;font:700 14px var(--serif);letter-spacing:.05em;color:#fff;background:linear-gradient(90deg,#3b1a66,#7a3bd0,#3b1a66);box-shadow:0 0 24px -8px #b48cff}
+.zone-chip{flex:1 0 calc(16.66% - 8px)}
+.tb-lv{white-space:nowrap} .tb-id{min-width:0} .tb-id>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:120px}

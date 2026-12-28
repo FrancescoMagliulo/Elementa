@@ -24,6 +24,7 @@ const ROADMAP = [
   ['3++', 'Imprese e Grande Archivio', 'Obiettivi giornalieri, imprese a gradi, album di collezione con bonus', true],
   ['5', 'Economia e squadra', 'Punti statistica comprati con l’oro, missioni con orientamento e rischio, compagni con equipaggiamento proprio (scorri nella schermata Eroe), 7 stadi di equipaggiamento', true],
   ['5+', 'Oggetti bilanciati, dungeon e Torre', 'La rarità dà un bonus di livello (il livello conta di più), livelli di sfida dei boss, 10 super dungeon con oggetti Mitici, Torre infinita, 9 stadi di equipaggiamento', true],
+  ['6+++', 'Armi, Ascesi e zone avanzate', 'Ogni elemento ha 4 tipi di arma (pugnali, arco, scettro, lira, martello, ascia, piccone, bastone, tridente, lancia, spada, verga) e ogni sottoclasse un’arma firma; equipaggiamento Ascesi dopo la prima Rinascita; zone 11 e 12; animazioni di combattimento per ogni arma, critici, colpo di grazia e boss', true],
   ['6++', 'Cavalcature con livelli e interfaccia riordinata', 'Cavalcature fino al livello 50 con bonus e abilità di battaglia, schermate a schede, livello massimo oltre il 100 con le Rinascite, stadi di equipaggiamento Draconico e Infinito', true],
   ['6+', 'Scavi a tempo e Ascesa', 'Scavi a tempo nella miniera (vena, pietra e durata, più slot), emblema dell’Ascesa visibile ovunque dopo la Rinascita', true],
   ['6', 'Miniera, pietre e Rinascita', 'Miniera dal livello 40, 8 pietre in 8 gradi (le fusioni possono fallire e perdere le pietre), incavi negli oggetti, elmi unici per sottoclasse, Rinascita al livello 100 con le Stelle', true],
