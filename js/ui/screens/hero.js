@@ -8,20 +8,22 @@ import { HERO_FORMS, HERO_FORM_LEVELS, heroTier, hasShield, weaponTrait } from '
 import { itemImage, mountImage } from '../../data/art.js';
 import { MOUNTS, EGG_LEVEL } from '../../data/mounts.js';
 import { computeStats, describeMods } from '../../systems/stats.js';
-import { availablePoints, sumAlloc, mergeAlloc, isCapped, focusOf, respecCost } from '../../systems/allocation.js';
+import { freePoints, sumAlloc, mergeAlloc, isCapped, focusOf, respecRefund, draftPlan, nextCost, pointCost } from '../../systems/allocation.js';
+import { COMPANIONS, COMP_SLOT_LEVELS, COMP_LEVEL_OFFSET } from '../../data/companions.js';
+import { gearOf, companionCalc, companionLevel } from '../../systems/companions.js';
 import { mountOf, canClaimFirstEgg, hatchStatus } from '../../systems/mounts.js';
 import { xpToNext, LEVEL_CAP } from '../../systems/progression.js';
 import { fmtNum, fmtStat } from '../../core/format.js';
 import { ui } from '../uistate.js';
 import { esc } from '../dom.js';
 import { icon, slotIcon, elementIcon, statIcon } from '../icons.js';
-import { itemGlyph, allMatChips, goldChip, figureHtml } from '../components.js';
+import { itemGlyph, allMatChips, goldChip, figureHtml, ownerGear } from '../components.js';
 const LEFT = ['elmo', 'armatura', 'guanti', 'stivali'];
 const RIGHT = ['arma', 'amuleto', 'anello', 'reliquia'];
-function dollSlot(state, id) {
-  const slot = SLOTS.find((s) => s.id === id); const it = state.equipped[id];
+function dollSlot(state, id, owner = 'hero') {
+  const slot = SLOTS.find((x) => x.id === id); const it = ownerGear(state, owner)[id];
   const epic = it && ['epico', 'leggendario', 'mitico'].includes(it.rarity);
-  return `<button type="button" class="doll-slot ${it ? `r-${it.rarity}` : 'is-empty'} ${epic ? 'glow' : ''}" data-act="slot" data-slot="${id}">
+  return `<button type="button" class="doll-slot ${it ? `r-${it.rarity}` : 'is-empty'} ${epic ? 'glow' : ''}" data-act="slot" data-slot="${id}" data-owner="${owner}">
     ${it ? itemGlyph(it) : `<span class="tile-ico">${slotIcon(id)}</span>`}<span class="doll-name">${slot.name}</span>${it ? `<small>Liv. ${it.ilvl}${it.plus ? ` · +${it.plus}` : ''}</small>` : ''}</button>`;
 }
 function tipFor(stat, sub, recommended) {
@@ -34,37 +36,40 @@ function tipFor(stat, sub, recommended) {
 }
 function allocCard(state) {
   const p = state.player; const sub = SUBCLASSES[p.subclass]; const focus = focusOf(p); const draft = ui.draft;
-  const avail = availablePoints(p); const draftSum = sumAlloc(draft); const left = Math.max(0, avail - draftSum);
+  const bank = freePoints(p); const draftSum = sumAlloc(draft); const plan = draftPlan(state, draft);
   const spent = sumAlloc(p.alloc); const merged = mergeAlloc(p.alloc, draft);
   const base = computeStats(state).stats; const after = draftSum ? computeStats(state, state.equipped, merged).stats : base;
   const rows = STAT_KEYS.map((k) => {
     const info = STAT_INFO[k]; const rec = (focus[k] || 0) >= 2; const capped = isCapped(state, k, merged); const d = draft[k] || 0;
-    const canAdd = left > 0 && !capped;
+    const nxt = { ...draft, [k]: d + 1 }; const afford = !capped && draftPlan(state, nxt).gold <= p.gold;
+    const cost = nextCost(state, draft, k);
     return `<div class="astat ${rec ? 'rec' : ''}">
       <div class="astat-main"><span class="stat-name" tabindex="0" data-tip-title="${esc(info.name)}" data-tip="${esc(tipFor(k, sub, rec))}">
           ${statIcon(k)} ${info.name}${rec ? ' <i class="star">★</i>' : ''} <i class="info">i</i></span>
-        <small>${fmtPerPoint(k)} a punto · assegnati ${p.alloc[k] || 0}${info.rating ? ` · valore ${fmtNum(base[`${k}v`])}` : ''}${capped ? ' · <em class="max">MAX</em>' : ''}</small></div>
+        <small>${fmtPerPoint(k)} a punto · comprati ${p.alloc[k] || 0}${info.rating ? ` · valore ${fmtNum(base[`${k}v`])}` : ''}${capped ? ' · <em class="max">MAX</em>' : ''}</small>
+        <small class="costline">Prossimo punto: <b>${bank > draftSum ? 'gratis' : `${fmtNum(cost)} oro`}</b></small></div>
       <div class="astat-val"><b>${fmtStat(k, base[k])}</b>${d ? `<em class="gain">→ ${fmtStat(k, after[k])}</em>` : ''}</div>
       <div class="astat-ctl">
         <button type="button" class="pm" data-act="stat-sub" data-stat="${k}" ${d ? '' : 'disabled'} aria-label="Togli un punto a ${info.name}">−</button>
         <span class="dr ${d ? 'on' : ''}">${d ? `+${d}` : ''}</span>
-        <button type="button" class="pm" data-act="stat-add" data-stat="${k}" data-n="1" ${canAdd ? '' : 'disabled'} aria-label="Aggiungi un punto a ${info.name}">+</button>
-        <button type="button" class="pm pm5" data-act="stat-add" data-stat="${k}" data-n="5" ${canAdd ? '' : 'disabled'} aria-label="Aggiungi cinque punti a ${info.name}">+5</button>
+        <button type="button" class="pm" data-act="stat-add" data-stat="${k}" data-n="1" ${afford ? '' : 'disabled'} aria-label="Aggiungi un punto a ${info.name}">+</button>
+        <button type="button" class="pm pm5" data-act="stat-add" data-stat="${k}" data-n="5" ${afford ? '' : 'disabled'} aria-label="Aggiungi cinque punti a ${info.name}">+5</button>
       </div></div>`;
   }).join('');
-  const cost = respecCost(p);
-  const note = avail === 0 && spent === 0 ? `<p class="hint">Sali di livello per ottenere ${POINTS_PER_LEVEL} punti statistica a ogni livello.</p>` : '';
+  const refund = respecRefund(p);
   return `<h2 class="section-title">Statistiche</h2><section class="card alloc">
-    <div class="alloc-head"><div class="alloc-points ${left > 0 ? 'has' : ''}"><b>${left}</b><span>punti da distribuire</span></div>
-      <div class="muted small">+${POINTS_PER_LEVEL} a ogni livello<br>Spesi: ${spent}</div></div>
+    <div class="alloc-head"><div class="alloc-gold">${goldChip(p.gold)}</div>
+      <div class="muted small">${bank ? `Punti gratuiti: <b>${bank}</b><br>` : ''}Comprati: ${spent}</div></div>
     <p class="build"><b>Build consigliata · ${esc(sub.name)}.</b> ${esc(sub.build)} Le statistiche con <i class="star">★</i> sono quelle su cui conviene puntare.</p>
-    ${note}<div class="astats">${rows}</div>
+    <p class="hint" style="margin:0 0 8px">Salendo di livello le statistiche di base crescono da sole. I punti extra si <b>comprano con l’oro</b>: ogni punto nella stessa statistica costa più del precedente.</p>
+    <div class="astats">${rows}</div>
+    <div class="plan ${draftSum ? 'on' : ''}">${draftSum ? `Bozza: <b>${draftSum}</b> punti · costo <b>${fmtNum(plan.gold)} oro</b>${plan.free ? ` (${plan.free} gratuiti)` : ''}` : 'Scegli quanti punti comprare con + e +5.'}</div>
     <div class="alloc-foot">
-      <button type="button" class="btn btn-ghost btn-sm" data-act="stat-suggest" ${left > 0 ? '' : 'disabled'}>★ Distribuisci consigliato</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="stat-suggest">★ Consigliato</button>
       <button type="button" class="btn btn-ghost btn-sm" data-act="stat-clear" ${draftSum ? '' : 'disabled'}>Annulla</button>
-      <button type="button" class="btn btn-primary btn-sm" data-act="stat-confirm" ${draftSum ? '' : 'disabled'}>Conferma${draftSum ? ` (${draftSum})` : ''}</button></div>
-    <div class="alloc-foot2"><button type="button" class="btn btn-ghost btn-sm" data-act="stat-respec" ${spent ? '' : 'disabled'}>Azzera i punti · ${cost ? `${fmtNum(cost)} oro` : 'la prima volta è gratis'}</button></div>
-    <p class="muted small">Tocca (o passa il mouse sul) nome di una statistica per sapere a cosa serve.</p></section>`;
+      <button type="button" class="btn btn-primary btn-sm" data-act="stat-confirm" ${draftSum && plan.gold <= p.gold ? '' : 'disabled'}>Compra${draftSum ? ` (${draftSum})` : ''}</button></div>
+    <div class="alloc-foot2"><button type="button" class="btn btn-ghost btn-sm" data-act="stat-respec" ${spent ? '' : 'disabled'}>Azzera i punti · rimborso ${fmtNum(refund)} oro</button></div>
+    <p class="muted small">Tocca (o passa il mouse sul) nome di una statistica per sapere a cosa serve. L’azzeramento restituisce il 50% dell’oro speso e i punti gratuiti.</p></section>`;
 }
 function abilitiesCard(state) {
   const p = state.player; const sub = SUBCLASSES[p.subclass];
@@ -75,11 +80,11 @@ function abilitiesCard(state) {
         <span class="abil-ico fx-${a.fx.split('-')[0]}">${open ? icon('star') : icon('lock')}</span>
         <div><b>${esc(a.name)}</b><small>${open ? esc(a.text) : `Livello ${a.lv}`}</small></div></div>`; }).join('')}</section>`;
 }
-export function heroScreen(state) {
+function heroPage(state) {
   const p = state.player; const el = ELEMENTS[p.element]; const sub = SUBCLASSES[p.subclass];
   const look = lookOf(p); const aura = auraColor(p); const { mods, power } = computeStats(state);
   const need = p.level >= LEVEL_CAP ? 0 : xpToNext(p.level); const pct = need ? Math.min(100, (p.xp / need) * 100) : 100;
-  const modLines = describeMods(mods); const toSpend = availablePoints(p) - sumAlloc(ui.draft);
+  const modLines = describeMods(mods); const toSpend = freePoints(p) - sumAlloc(ui.draft);
   const tier = heroTier(state); const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state); const egg = canClaimFirstEgg(state);
   const eggHatching = Object.entries(state.mounts.owned).find(([e, mm]) => mm.stage === 0 && hatchStatus(state, e) && hatchStatus(state, e).ready);
   const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass) : null;
@@ -93,7 +98,7 @@ export function heroScreen(state) {
       <div class="lvl-row"><span class="lvl">Livello ${p.level}</span><span class="muted">${need ? `${fmtNum(p.xp)} / ${fmtNum(need)} XP` : 'Livello massimo'}</span></div>
       <div class="bar xp"><i style="width:${pct}%"></i></div></div>
     <div class="power-badge"><small>Potenza</small><b>${fmtNum(power)}</b></div></section>
-  ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">★ Hai ${toSpend} punti statistica da distribuire</button>` : ''}
+  ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">★ Hai ${toSpend} punti gratuiti da distribuire</button>` : ''}
   <section class="doll-stage el-${el.id}" style="--aura:${aura}">
     <div class="doll-col">${LEFT.map((id) => dollSlot(state, id)).join('')}</div>
     <div class="doll-char tier-${tier}" data-act="hero-swing" title="Tocca per mostrare l’arma">${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
@@ -113,4 +118,47 @@ export function heroScreen(state) {
     <div><span class="chip">${sub.name}</span><p><b>Passiva.</b> ${sub.passive}</p></div></section>
   <h2 class="section-title">Risorse</h2><section class="card"><div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div>
     <p class="muted small">I materiali si ottengono dalle missioni, dai boss e smantellando gli oggetti: servono nella Forgia.</p></section>`;
+}
+
+// ---------- Barra dei personaggi (scorri a destra e a sinistra per cambiare) ----------
+export const charList = (state) => ['hero', ...state.team.owned];
+export function charBar(state) {
+  const list = charList(state); if (ui.charIdx >= list.length) ui.charIdx = 0;
+  const chips = list.map((o, i) => `<button type="button" class="char-chip ${ui.charIdx === i ? 'on' : ''}" data-act="char" data-i="${i}">
+      <img src="${lookFace(o === 'hero' ? lookOf(state.player).id : COMPANIONS[o].look)}" alt=""><span>${esc(o === 'hero' ? state.player.name : COMPANIONS[o].name)}</span></button>`).join('');
+  const pending = state.player.level >= COMP_SLOT_LEVELS[0] && state.team.owned.length < Math.min(2, COMP_SLOT_LEVELS.filter((l) => state.player.level >= l).length);
+  const hint = list.length > 1 ? '<p class="hint center swipe-hint">Scorri a destra o a sinistra per cambiare personaggio.</p>'
+    : pending ? '<button type="button" class="points-banner" data-act="goto-team">★ Puoi scegliere un compagno (scelta definitiva)</button>'
+      : `<p class="hint center">Al livello ${COMP_SLOT_LEVELS[0]} potrai scegliere il tuo primo compagno: avrà un suo equipaggiamento.</p>`;
+  return `<div class="char-bar">${chips}</div>${hint}`;
+}
+// ---------- Pagina di un compagno ----------
+function companionPage(state, sub) {
+  const def = COMPANIONS[sub]; const s = SUBCLASSES[sub]; const el = ELEMENTS[s.element]; const gear = gearOf(state, sub); const calc = companionCalc(state, sub);
+  const w = gear.arma; const sh = gear.scudo; const cl = calc.level; const st = calc.stats; const mods = describeMods(calc.mods);
+  const abil = s.abilities.map((a) => { const open = cl >= a.lv; return `<div class="abil ${open ? '' : 'locked'}" data-tip-title="${esc(a.name)}" data-tip="${esc(`${a.text}\nRicarica: ${a.cd} turni.`)}">
+      <span class="abil-ico">${open ? icon('star') : icon('lock')}</span><div><b>${esc(a.name)}</b><small>${open ? esc(a.text) : `Livello ${a.lv}`}</small></div></div>`; }).join('');
+  const stat = (k, v) => `<li><span>${statIcon(k)} ${STAT_INFO[k].name}</span><b>${fmtStat(k, v)}</b></li>`;
+  const wt = w && w.sub === sub ? weaponTrait(sub) : null;
+  return `<section class="card hero-card el-${el.id}" style="--aura:${el.glow}">
+      <img class="avatar" src="${lookFace(def.look)}" alt="">
+      <div class="hero-info"><h1 class="hero-name">${esc(def.name)}</h1><div class="hero-sub">${esc(def.title)} · ${esc(s.name)}</div>
+        <div class="lvl-row"><span class="lvl">Livello ${cl}</span><span class="muted">segue il tuo (−${COMP_LEVEL_OFFSET})</span></div></div>
+      <div class="power-badge"><small>Potenza</small><b>${fmtNum(calc.power)}</b></div></section>
+    <section class="doll-stage el-${el.id}" style="--aura:${el.glow}">
+      <div class="doll-col">${LEFT.map((id) => dollSlot(state, id, sub)).join('')}</div>
+      <div class="doll-char tier-1" data-act="hero-swing" data-aura="${el.glow}">${figureHtml({ look: def.look, tier: 1, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
+        <div class="plate"><b>${esc(def.name)}</b><small>${esc(def.title)}</small></div></div>
+      <div class="doll-col">${RIGHT.map((id) => dollSlot(state, id, sub)).join('')}</div></section>
+    ${hasShield(sub) ? `<div class="doll-extra">${dollSlot(state, 'scudo', sub)}</div>` : ''}
+    <p class="hint">Quando il tuo eroe cade, <b>${esc(def.name)}</b> subentra e continua lo scontro (boss, Incursioni, Spedizioni, Cacce e Assedi). Equipaggialo dallo zaino: i pezzi della sua sottoclasse (<b>${esc(s.name)}</b>) cadono solo per lui e per te.${wt ? ` L’arma <b>${esc(wt.name)}</b>: ${esc(wt.text)}.` : ''}</p>
+    <h2 class="section-title">Abilità</h2><section class="card abil-card">${abil}</section>
+    <h2 class="section-title">Statistiche</h2><section class="card"><p class="muted small">I punti statistica di un compagno si distribuiscono da soli seguendo la build della sua sottoclasse: tu ti occupi solo dell’equipaggiamento.</p>
+      <ul class="stat-list">${stat('VIT', st.VIT)}${stat('ATK', st.ATK)}${stat('DEF', st.DEF)}${stat('VEL', st.VEL)}${stat('CRT', st.CRT)}${stat('CRD', st.CRD)}${stat('SCH', st.SCH)}${stat('FOR', st.FOR)}</ul></section>
+    ${mods.length ? `<h2 class="section-title">Bonus attivi</h2><section class="card"><ul class="mods">${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></section>` : ''}`;
+}
+export function heroScreen(state) {
+  const list = charList(state); if (ui.charIdx >= list.length) ui.charIdx = 0;
+  const who = list[ui.charIdx];
+  return charBar(state) + (who === 'hero' ? heroPage(state) : companionPage(state, who));
 }

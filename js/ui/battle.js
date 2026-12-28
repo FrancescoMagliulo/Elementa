@@ -73,7 +73,7 @@ export function playBattle(f) {
     }
     function setHero(id, instant) {
       if (S.cur === id) return; S.cur = id; const c = meta[id]; const h = $u('p');
-      h.querySelector('.hero-art').innerHTML = figureHtml({ look: c.look, tier: 1, weapon: null });
+      h.querySelector('.hero-art').innerHTML = figureHtml({ look: c.look, tier: 1, weapon: c.weapon && c.weapon.img ? c.weapon : null });
       const mt = h.querySelector('.bu-mount'); if (mt) mt.style.display = c.companion ? 'none' : '';
       h.querySelector('.hn').textContent = c.name; h.querySelector('.hl').textContent = `Liv. ${c.lvl} · ${SUBCLASSES[c.sub] ? SUBCLASSES[c.sub].name : ''}`;
       h.classList.add('companion'); h.classList.remove('dead');

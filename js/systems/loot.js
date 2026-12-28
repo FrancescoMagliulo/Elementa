@@ -29,20 +29,22 @@ export function makeAffix(key, ilvl) {
   if (key === 'elemDmg') a.element = pick(ELEMENT_IDS);
   return a;
 }
-// ctx = { sub: sottoclasse del giocatore, lvl: livello del giocatore }
+// ctx = { sub: sottoclasse del giocatore, lvl: livello del giocatore, mates: sottoclassi dei tuoi compagni }
+// v0.7: dopo il livello 30 una parte dei pezzi unici (arma, armatura, scudo) cade per i tuoi COMPAGNI, che hanno un loro equipaggiamento.
 export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, rarityId = null, ctx = null } = {}) {
   const rarity = rarityId ? RARITY_MAP[rarityId] : pickRarity(luck, minRarity);
   const ownSub = ctx && ctx.sub;
-  const pool = slotsFor(ownSub && hasShield(ownSub));
+  const mates = (ctx && ctx.mates) || [];
+  const pool = slotsFor(ownSub && (hasShield(ownSub) || mates.some((m) => hasShield(m))));
   const slot = slotId ? SLOTS.find((s) => s.id === slotId) : pickWeighted(pool, (s) => s.weight);
   let sub = null;
   if (ownSub && UNIQUE_SLOTS.includes(slot.id)) {
     sub = ownSub;
-    if ((ctx.lvl || 1) >= OPEN_LEVEL && chance(OTHER_SUB_CHANCE)) {
-      const others = (slot.id === 'scudo' ? SHIELD_SUBS : SUB_IDS).filter((s) => s !== ownSub);
+    if ((ctx.lvl || 1) >= OPEN_LEVEL && mates.length && chance(OTHER_SUB_CHANCE)) {
+      const others = mates.filter((s) => s !== ownSub && (slot.id !== 'scudo' || hasShield(s)));
       if (others.length) sub = pick(others);
     }
-    if (slot.id === 'scudo' && !hasShield(sub)) sub = hasShield(ownSub) ? ownSub : pick(SHIELD_SUBS);
+    if (slot.id === 'scudo' && !hasShield(sub)) { const okSubs = [ownSub, ...mates].filter((s) => hasShield(s)); sub = okSubs.length ? pick(okSubs) : pick(SHIELD_SUBS); }
   } else if (slot.id === 'scudo') sub = pick(SHIELD_SUBS);
   const tier = tierOfLevel(ilvl);
   const element = slot.id === 'reliquia' ? pick(ELEMENT_IDS) : sub ? (chance(0.5) ? SUBCLASSES[sub].element : null) : chance(0.35) ? pick(ELEMENT_IDS) : null;
@@ -74,3 +76,11 @@ export function rollLoot({ zone, type, mods, luck, extraRolls = 0, ctx = null })
   return items;
 }
 export const canEquip = (state, item) => !item.sub || item.sub === state.player.subclass;
+// Chi può usare un oggetto: l'eroe ('hero') e/o i compagni (per sottoclasse). I pezzi condivisi (senza sottoclasse) vanno bene per tutti.
+export function canEquipOn(state, item, owner) {
+  if (owner === 'hero') return canEquip(state, item);
+  if (!state.team.owned.includes(owner)) return false;
+  if (item.slot === 'scudo' && !SUBCLASSES[owner].shield) return false;
+  return !item.sub || item.sub === owner;
+}
+export const eligibleOwners = (state, item) => ['hero', ...state.team.owned].filter((o) => canEquipOn(state, item, o));

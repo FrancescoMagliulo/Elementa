@@ -24,12 +24,26 @@ export const ZONES = [
 ];
 export const ZONE_MAP = Object.fromEntries(ZONES.map((z) => [z.id, z]));
 export const MAX_ZONE = ZONES.length;
+// unlockOff = livelli dopo l'inizio della zona a cui si sblocca quel tipo di missione (più sali nella zona, più missioni hai)
 export const MISSION_TYPES = [
-  { id: 'rapida', name: 'Ricognizione', mins: 5, xpMul: 1, goldMul: 1, matMul: 1, rolls: 1, guarantee: null },
-  { id: 'normale', name: 'Pattuglia', mins: 30, xpMul: 7, goldMul: 7, matMul: 3, rolls: 2, guarantee: null },
-  { id: 'lunga', name: 'Incursione', mins: 120, xpMul: 30, goldMul: 30, matMul: 8, rolls: 3, guarantee: 'non_comune' },
-  { id: 'spedizione', name: 'Spedizione', mins: 480, xpMul: 130, goldMul: 130, matMul: 20, rolls: 5, guarantee: 'raro' },
+  { id: 'rapida', name: 'Ricognizione', mins: 5, xpMul: 1, goldMul: 1, matMul: 1, rolls: 1, guarantee: null, unlockOff: 0 },
+  { id: 'normale', name: 'Pattuglia', mins: 30, xpMul: 7, goldMul: 7, matMul: 3, rolls: 2, guarantee: null, unlockOff: 0 },
+  { id: 'lunga', name: 'Incursione', mins: 120, xpMul: 30, goldMul: 30, matMul: 8, rolls: 3, guarantee: 'non_comune', unlockOff: 0 },
+  { id: 'spedizione', name: 'Spedizione', mins: 480, xpMul: 130, goldMul: 130, matMul: 20, rolls: 5, guarantee: 'raro', unlockOff: 2 },
+  { id: 'caccia', name: 'Caccia all’Élite', mins: 60, xpMul: 15, goldMul: 15, matMul: 5, rolls: 3, guarantee: 'non_comune', unlockOff: 3, note: 'Due nemici élite: più bottino' },
+  { id: 'assedio', name: 'Assedio', mins: 240, xpMul: 75, goldMul: 75, matMul: 14, rolls: 5, guarantee: 'raro', unlockOff: 6, note: 'Due élite e un’ondata di nemici: la più ricca' },
 ];
+// Orientamento: scegli su cosa puntare quando avvii una missione (moltiplicatori su ricompense e bottino)
+export const ORIENTATIONS = [
+  { id: 'bil', name: 'Equilibrata', xp: 1, gold: 1, mat: 1, rolls: 0, luck: 0, desc: 'Ricompense standard.' },
+  { id: 'xp', name: 'Esperienza', xp: 1.5, gold: 0.6, mat: 0.8, rolls: 0, luck: 0, desc: '+50% esperienza, -40% oro, -20% materiali.' },
+  { id: 'oro', name: 'Oro', xp: 0.6, gold: 1.7, mat: 0.8, rolls: 0, luck: 0, desc: '+70% oro, -40% esperienza, -20% materiali.' },
+  { id: 'mat', name: 'Materiali', xp: 0.7, gold: 0.7, mat: 2.2, rolls: 0, luck: 0, desc: '+120% materiali, -30% esperienza e oro.' },
+  { id: 'loot', name: 'Bottino', xp: 0.7, gold: 0.7, mat: 0.8, rolls: 1, luck: 25, desc: '+1 tiro di bottino e oggetti più rari, -30% esperienza e oro.' },
+];
+export const ORIENT_MAP = Object.fromEntries(ORIENTATIONS.map((o) => [o.id, o]));
+// Missione rischiosa: nemici più forti in cambio di ricompense maggiori; se perdi ottieni quasi nulla
+export const RISK = { xp: 1.5, gold: 1.5, mat: 1.5, rolls: 1, lvOff: 3, power: 1.15, lossPct: 0.2, unlockOff: 3 };
 export const TYPE_MAP = Object.fromEntries(MISSION_TYPES.map((t) => [t.id, t]));
 export const BASE_OFFLINE_CAP_H = 12;
 export const MAX_TIME_REDUCTION = 40;

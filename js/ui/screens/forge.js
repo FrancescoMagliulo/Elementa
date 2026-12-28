@@ -63,13 +63,14 @@ function dismantleCard(state) {
 }
 export function forgeScreen(state) {
   const p = state.player; const st = F.craftStatus(state);
-  const all = [...Object.values(state.equipped).filter(Boolean), ...[...state.bag].sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl)];
+  const worn = [...Object.values(state.equipped), ...Object.values(state.team.gear || {}).flatMap((g) => Object.values(g))].filter(Boolean);
+  const all = [...worn, ...[...state.bag].sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl)];
   return `<h2 class="section-title">Forgia</h2>
     <section class="card forge-res"><div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div></section>
     <h2 class="section-title">Forgiatura ${st ? '<span class="count">in corso</span>' : ''}</h2>${craftCard(state)}
     <h2 class="section-title">Potenzia e riforgia <span class="count">${all.length}</span></h2>
     <p class="hint" style="margin:0 2px 8px">Tocca un oggetto per potenziarlo (+1…+10) o riforgiare un affisso. Gli equipaggiati hanno il bordo luminoso.</p>
-    ${all.length ? `<div class="grid">${all.map((i) => itemTile(i, 'forge-item', Object.values(state.equipped).includes(i) ? 'eqd' : '')).join('')}</div>` : '<p class="muted">Non hai ancora oggetti.</p>'}
+    ${all.length ? `<div class="grid">${all.map((i) => itemTile(i, 'forge-item', worn.includes(i) ? 'eqd' : '')).join('')}</div>` : '<p class="muted">Non hai ancora oggetti.</p>'}
     <h2 class="section-title">Fusione ibrida</h2>${fuseCard(state)}
     <h2 class="section-title">Smantella</h2>${dismantleCard(state)}`;
 }

@@ -19,7 +19,7 @@
 .abil-ico .ico{width:18px;height:18px} .abil.locked .abil-ico{border-color:var(--line);color:var(--muted);background:#0e0a17}
 .sub-tag{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#0e0a17;border:1px solid var(--line);font-size:13.5px}
 .sub-tag .trait{display:block;margin-top:3px;color:var(--gold2);font-size:12.5px}
-.comp-note{display:flex;gap:6px;align-items:center;color:var(--gold2)} .comp-note .ico,.comp-used .ico{width:15px;height:15px} .comp-used{color:var(--gold2)!important}
+.comp-note{display:block;color:var(--gold2)} .comp-note .ico,.comp-used .ico{width:15px;height:15px;vertical-align:-3px;margin-right:4px} .comp-used{color:var(--gold2)!important}
 .comp-chip{border-color:var(--gold)!important;color:var(--gold2)!important} .comp-chip .ico{width:13px;height:13px}
 /* ---------- Altro: menu e sottopagine ---------- */
 .hub{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -106,3 +106,22 @@
 .boss-info .gate{color:var(--gold2)} .boss-info .gate .ico{width:13px;height:13px;vertical-align:-2px}
 .unlock.zone{background:#2a2410;color:var(--gold2);border:1px solid var(--gold)}
 .fig .wpn.swing.swing{animation:weaponSwing .7s cubic-bezier(.3,1.4,.5,1)}
+
+/* ---------- v0.7 · Squadra: scelta del personaggio e scorrimento ---------- */
+.char-bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none} .char-bar::-webkit-scrollbar{display:none}
+.char-chip{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--muted);font:600 13px var(--sans);cursor:pointer}
+.char-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--line)} .char-chip.on{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 18px -8px var(--gold)} .char-chip.on img{border-color:var(--gold2)}
+.swipe-hint{margin:2px 0 6px}
+.tile-sub.mate{background:#2a210f;color:var(--gold2);border:1px solid var(--gold)}
+.tile.mate{box-shadow:0 0 0 1px var(--gold)}
+/* acquisto punti statistica */
+.costline{color:var(--gold2)!important} .costline b{color:var(--gold2)}
+.alloc-head .alloc-gold{display:flex;align-items:center}
+.plan{margin:10px 0 0;padding:9px 12px;border-radius:10px;border:1px dashed var(--line);background:#0e0a17;font-size:13px;color:var(--muted)} .plan.on{border-color:var(--gold);color:var(--text)} .plan b{color:var(--gold2)}
+/* missioni strategiche */
+.chips-row{display:flex;flex-wrap:wrap;gap:6px} .ochip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0e0a17;color:var(--muted);font:700 13px var(--sans);cursor:pointer} .ochip.on{border-color:var(--gold);color:var(--gold2);background:#241a10}
+.risk-sw{margin-top:4px} .risk-sw.off{opacity:.55} .risk-sw .switch-label{font-size:12.5px;line-height:1.3;align-items:flex-start}
+.riskb{font-style:normal;font:700 10.5px var(--sans);color:#1a1205;background:#ff8a3d;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.mission.mlocked{opacity:.6}
+.comp.pick{align-items:flex-start} .comp.pick .comp-main small{line-height:1.35}
+.comp.pick .btn{flex:none;align-self:center}

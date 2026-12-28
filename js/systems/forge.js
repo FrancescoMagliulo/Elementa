@@ -17,7 +17,8 @@ export const matOf = (ilvl) => ZONE_MAP[matTier(ilvl)].material;
 const costMul = (state) => 1 - Math.min(0.5, collectMods(state).craftRed / 100);
 export function findAny(state, id) {
   const bagItem = state.bag.find((i) => i.id === id); if (bagItem) return { item: bagItem, where: 'bag' };
-  for (const it of Object.values(state.equipped)) if (it && it.id === id) return { item: it, where: 'equipped' };
+  for (const it of Object.values(state.equipped)) if (it && it.id === id) return { item: it, where: 'equipped', owner: 'hero' };
+  for (const [sub, gear] of Object.entries((state.team && state.team.gear) || {})) for (const it of Object.values(gear)) if (it && it.id === id) return { item: it, where: 'equipped', owner: sub };
   return null;
 }
 const have = (state, matId) => state.player.materials[matId] || 0;

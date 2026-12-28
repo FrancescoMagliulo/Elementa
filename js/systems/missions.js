@@ -1,5 +1,5 @@
 // Missioni a timer con scontri PvM: avvio, avanzamento, riscossione (anche offline), ripetizione e boss di zona
-import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE } from '../data/missions.js';
+import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE, ORIENT_MAP, RISK } from '../data/missions.js';
 import { BALANCE } from '../data/enemies.js';
 import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
@@ -21,17 +21,26 @@ export const zoneLockReason = (state, zoneId) => {
   return '';
 };
 export const zoneOpen = (state, zoneId) => !zoneLockReason(state, zoneId);
-export function canStart(state, zoneId, typeId) {
+// Più sali di livello dentro una zona, più tipi di missione si sbloccano (e la modalità rischiosa)
+export const typeLockReason = (state, zoneId, typeId) => {
+  const zone = ZONE_MAP[zoneId]; const t = TYPE_MAP[typeId]; const need = zone.minLv + (t.unlockOff || 0);
+  return state.player.level < need ? `Livello ${need}` : '';
+};
+export const riskLockReason = (state, zoneId) => { const need = ZONE_MAP[zoneId].minLv + RISK.unlockOff; return state.player.level < need ? `Livello ${need}` : ''; };
+export function canStart(state, zoneId, typeId, risk = false) {
   const zone = ZONE_MAP[zoneId];
   if (!zone || !TYPE_MAP[typeId]) return { ok: false, reason: 'Missione non valida' };
   const lock = zoneLockReason(state, zoneId); if (lock) return { ok: false, reason: lock };
+  const tl = typeLockReason(state, zoneId, typeId); if (tl) return { ok: false, reason: tl };
+  if (risk && riskLockReason(state, zoneId)) return { ok: false, reason: 'Modalità rischiosa non ancora sbloccata' };
   if (freeSlots(state) <= 0) return { ok: false, reason: 'Nessuno slot libero' };
   return { ok: true };
 }
-export function startMission(state, zoneId, typeId, now = Date.now()) {
-  if (!canStart(state, zoneId, typeId).ok) return null;
+export function startMission(state, zoneId, typeId, now = Date.now(), opts = {}) {
+  const risk = !!opts.risk; const orient = ORIENT_MAP[opts.orient] ? opts.orient : 'bil';
+  if (!canStart(state, zoneId, typeId, risk).ok) return null;
   const { mods } = computeStats(state);
-  const slot = { id: uid(), zone: zoneId, type: typeId, start: now,
+  const slot = { id: uid(), zone: zoneId, type: typeId, start: now, orient, risk,
     dur: Math.max(300, missionDurationMs(TYPE_MAP[typeId], mods, state.settings.timeScale)), repeat: false };
   state.missions.push(slot);
   return slot;
@@ -57,7 +66,7 @@ export function slotStatus(slot, state, now = Date.now()) {
   return { cycles, pct, remaining, isCapped, claimable: cycles >= 1 };
 }
 export const claimableCount = (state, now = Date.now()) => state.missions.filter((m) => slotStatus(m, state, now).claimable).length;
-const lootCtx = (p) => ({ sub: p.subclass, lvl: p.level });
+const lootCtx = (state) => ({ sub: state.player.subclass, lvl: state.player.level, mates: state.team.owned });
 function giveLoot(state, loot, res) {
   loot.sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl);
   for (const item of loot) {
@@ -66,7 +75,7 @@ function giveLoot(state, loot, res) {
   }
 }
 function buildFight(state, kind, win, events, zoneId, title, units, hero, comps) {
-  return { kind, win, events, zoneId, title, enemies: units.map(unitMeta), hero: heroMeta(state, hero), companions: comps.map(companionMeta) };
+  return { kind, win, events, zoneId, title, enemies: units.map(unitMeta), hero: heroMeta(state, hero), companions: comps.map((u) => companionMeta(u)) };
 }
 export function claimMission(state, slotId, now = Date.now(), sessionStart = now) {
   const idx = state.missions.findIndex((m) => m.id === slotId);
@@ -76,7 +85,8 @@ export function claimMission(state, slotId, now = Date.now(), sessionStart = now
   const zone = ZONE_MAP[slot.zone]; const type = TYPE_MAP[slot.type];
   const { stats, mods } = computeStats(state); const p = state.player;
   const hero = playerUnit(state, state.settings.posture); const comps = activeCompanions(state, type.id);
-  const res = { zoneId: zone.id, typeId: type.id, cycles: st.cycles, offlineCycles: 0, xp: 0, gold: 0, mats: 0,
+  const orient = ORIENT_MAP[slot.orient] || ORIENT_MAP.bil; const risk = !!slot.risk; const rm = (k) => orient[k] * (risk ? RISK[k] : 1);
+  const res = { zoneId: zone.id, typeId: type.id, orient: orient.id, risk, cycles: st.cycles, offlineCycles: 0, xp: 0, gold: 0, mats: 0,
     materialName: zone.material.name, events: [], eventCount: 0, items: [], sold: { count: 0, gold: 0 },
     wins: 0, losses: 0, fight: null, companionUsed: false, levelFrom: p.level, levelTo: p.level };
   const loot = [];
@@ -84,23 +94,24 @@ export function claimMission(state, slotId, now = Date.now(), sessionStart = now
     const offline = slot.start + i * slot.dur <= sessionStart;
     const offMult = offline ? 1 + mods.offlinePct / 100 : 1;
     if (offline) res.offlineCycles += 1;
-    const enc = buildEncounter(zone, type.id, p.level);
+    const enc = buildEncounter(zone, type.id, p.level, risk);
     const f = simulate(hero, enc.units, { log: i === st.cycles, companions: comps });
     if (f.companionUsed) res.companionUsed = true;
     if (f.win) { res.wins += 1; track(state, 'kills', enc.units.length); for (const u of enc.units) discover(state, `b:${u.bk}`); } else res.losses += 1;
     if (i === st.cycles) res.fight = buildFight(state, 'mission', f.win, f.events, zone.id, `${type.name} · ${zone.name}`, enc.units, hero, comps);
-    const pen = f.win ? 1 : BALANCE.lossRewardPct;
-    let xp = zone.xp * type.xpMul * (1 + mods.xpPct / 100) * offMult * pen;
-    let gold = zone.gold * type.goldMul * (1 + mods.goldPct / 100) * offMult * randRange(0.9, 1.1) * pen;
-    let mats = randInt(1, 3) * type.matMul * (1 + mods.matPct / 100) * offMult * (f.win ? 1 : 0.5); let extraRolls = 0;
+    const pen = f.win ? 1 : (risk ? RISK.lossPct : BALANCE.lossRewardPct);
+    let xp = zone.xp * type.xpMul * (1 + mods.xpPct / 100) * offMult * pen * rm('xp');
+    let gold = zone.gold * type.goldMul * (1 + mods.goldPct / 100) * offMult * randRange(0.9, 1.1) * pen * rm('gold');
+    let mats = randInt(1, 3) * type.matMul * (1 + mods.matPct / 100) * offMult * (f.win ? 1 : 0.5) * rm('mat'); let extraRolls = 0;
     if (chance(EVENT_CHANCE)) {
       const ev = pick(MISSION_EVENTS);
       if (ev.gold) gold *= ev.gold; if (ev.xp) xp *= ev.xp; if (ev.mat) mats *= ev.mat; if (ev.roll && f.win) extraRolls += ev.roll;
       res.eventCount += 1; if (res.events.length < 4) res.events.push(ev.text);
     }
     res.xp += Math.round(xp); res.gold += Math.round(gold); res.mats += Math.round(mats);
-    const lootType = f.win ? type : { ...type, rolls: Math.max(1, Math.ceil(type.rolls / 2)), guarantee: null };
-    loot.push(...rollLoot({ zone, type: lootType, mods, luck: stats.FOR, extraRolls, ctx: lootCtx(p) }));
+    const bonusRolls = orient.rolls + (risk ? RISK.rolls : 0);
+    const lootType = f.win ? { ...type, rolls: type.rolls + bonusRolls } : { ...type, rolls: Math.max(1, Math.ceil(type.rolls / 2)), guarantee: null };
+    loot.push(...rollLoot({ zone, type: lootType, mods, luck: stats.FOR + orient.luck, extraRolls, ctx: lootCtx(state) }));
   }
   p.gold += res.gold; track(state, 'goldEarned', res.gold);
   p.materials[zone.material.id] = (p.materials[zone.material.id] || 0) + res.mats;
@@ -116,11 +127,12 @@ export function cancelMission(state, slotId) {
   const idx = state.missions.findIndex((m) => m.id === slotId);
   if (idx >= 0) state.missions.splice(idx, 1);
 }
-export function previewRewards(zone, type, mods) {
-  const xp = Math.round(zone.xp * type.xpMul * (1 + mods.xpPct / 100));
-  const gold = Math.round(zone.gold * type.goldMul * (1 + mods.goldPct / 100));
-  return { xp, gold, matLo: Math.round(type.matMul * (1 + mods.matPct / 100)), matHi: Math.round(3 * type.matMul * (1 + mods.matPct / 100)),
-    rolls: type.rolls + mods.extraRolls };
+export function previewRewards(zone, type, mods, orientId = 'bil', risk = false) {
+  const o = ORIENT_MAP[orientId] || ORIENT_MAP.bil; const rm = (k) => o[k] * (risk ? RISK[k] : 1);
+  const xp = Math.round(zone.xp * type.xpMul * (1 + mods.xpPct / 100) * rm('xp'));
+  const gold = Math.round(zone.gold * type.goldMul * (1 + mods.goldPct / 100) * rm('gold'));
+  return { xp, gold, matLo: Math.round(type.matMul * (1 + mods.matPct / 100) * rm('mat')), matHi: Math.round(3 * type.matMul * (1 + mods.matPct / 100) * rm('mat')),
+    rolls: type.rolls + mods.extraRolls + o.rolls + (risk ? RISK.rolls : 0) };
 }
 // ---------- Boss di zona ----------
 export function bossStatus(state, zoneId, now = Date.now()) {
@@ -145,7 +157,7 @@ export function fightBoss(state, zoneId, now = Date.now()) {
     res.mats = Math.round(BALANCE.bossMats * randRange(1, 1.4) * (1 + mods.matPct / 100));
     p.gold += res.gold; track(state, 'goldEarned', res.gold); p.materials[zone.material.id] = (p.materials[zone.material.id] || 0) + res.mats;
     res.levelUps = addXp(p, res.xp); res.levelTo = p.level;
-    const ctx = lootCtx(p);
+    const ctx = lootCtx(state);
     const loot = [generateItem({ ilvl: zone.maxLv, minRarity: 'epico', rarityId: res.firstKill ? 'leggendario' : null, luck: stats.FOR, ctx }),
       generateItem({ ilvl: zone.maxLv, minRarity: res.firstKill ? 'epico' : 'raro', luck: stats.FOR, ctx })];
     giveLoot(state, loot, res);

@@ -42,6 +42,8 @@ export const ENCOUNTERS = {
   normale: { mobs: 2, elites: 0, lvOff: 0, power: 1.12 },
   lunga: { mobs: 2, elites: 1, lvOff: 0, power: 1.0 },
   spedizione: { mobs: 2, elites: 1, lvOff: 2, power: 0.95 },
+  caccia: { mobs: 1, elites: 2, lvOff: 0, power: 1.0 },
+  assedio: { mobs: 2, elites: 2, lvOff: 2, power: 0.95 },
 };
 export const BALANCE = {
   hpBase: 40, hpLvl: 18, atkBase: 5, atkLvl: 2.1, defBase: 2, defLvl: 1.2, grow: 0.01,

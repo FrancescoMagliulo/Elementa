@@ -1,5 +1,5 @@
-// Punti statistica: quanti se ne guadagnano, cosa dà ogni punto e a cosa serve ogni statistica.
-export const POINTS_PER_LEVEL = 4;
+// Punti statistica: dalla v0.7 non si guadagnano più salendo di livello (crescono da sole le statistiche di base): si COMPRANO con l'oro.
+export const POINTS_PER_LEVEL = 0;
 export const STAT_KEYS = ['VIT', 'ATK', 'DEF', 'VEL', 'CRT', 'CRD', 'SCH', 'FOR'];
 export const STAT_INFO = {
   VIT: { name: 'Vita', perPoint: 6, cap: null, unit: '', combat: true,

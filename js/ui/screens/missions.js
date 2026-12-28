@@ -1,12 +1,12 @@
 // Schermata Missioni: postura, slot attivi, zone, nemici, boss, compagni, avvio e riscossione
-import { ZONES, ZONE_MAP, TYPE_MAP, MISSION_TYPES, BASE_OFFLINE_CAP_H } from '../../data/missions.js';
+import { ZONES, ZONE_MAP, TYPE_MAP, MISSION_TYPES, BASE_OFFLINE_CAP_H, ORIENTATIONS, ORIENT_MAP, RISK } from '../../data/missions.js';
 import { ZONE_ENEMIES, ENCOUNTERS, BALANCE, enemyImage, mechLines } from '../../data/enemies.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { COMP_CONTEXTS, COMP_SLOT_LEVELS } from '../../data/companions.js';
 import { POINTS_PER_LEVEL } from '../../data/stats.js';
 import { computeStats, offlineCapMs } from '../../systems/stats.js';
 import { missionSlotCount, NEXT_SLOT_LEVELS } from '../../systems/progression.js';
-import { slotStatus, missionDurationMs, previewRewards, freeSlots, bossStatus, zoneLockReason } from '../../systems/missions.js';
+import { slotStatus, missionDurationMs, previewRewards, freeSlots, bossStatus, zoneLockReason, typeLockReason, riskLockReason } from '../../systems/missions.js';
 import { POSTURES, estimateWin } from '../../systems/combat.js';
 import { activeCompanions, referencePower } from '../../systems/companions.js';
 import { RARITY_MAP } from '../../data/items.js';
@@ -25,16 +25,16 @@ export function timeText(slot, st) {
   return `Prossimo ciclo tra ${fmtDuration(st.remaining)}`;
 }
 const memo = new Map();
-export function winEstimate(state, zone, typeId) {
-  const key = [state.player.level, computeStats(state).power, state.settings.posture, zone.id, typeId, state.team.active.join(',')].join('|');
-  if (!memo.has(key)) { if (memo.size > 300) memo.clear(); memo.set(key, estimateWin(state, zone, typeId, state.settings.posture, 20)); }
+export function winEstimate(state, zone, typeId, risk = false) {
+  const key = [state.player.level, computeStats(state).power, state.settings.posture, zone.id, typeId, risk ? 1 : 0, state.team.owned.map((s) => s + (state.team.gear[s] ? Object.values(state.team.gear[s]).length : 0)).join(',')].join('|');
+  if (!memo.has(key)) { if (memo.size > 300) memo.clear(); memo.set(key, estimateWin(state, zone, typeId, state.settings.posture, 20, risk)); }
   return memo.get(key);
 }
 export const winChip = (pct) => `<span class="winchip ${pct >= 85 ? 'good' : pct >= 60 ? 'ok' : pct >= 35 ? 'hard' : 'risk'}" data-tip-title="Vittoria stimata" data-tip="Stima su alcuni scontri simulati con il tuo eroe attuale, la postura scelta e i compagni che intervengono.">${icon('swords')} ~${pct}%</span>`;
 function slotCard(slot, state, now) {
   const zone = ZONE_MAP[slot.zone]; const type = TYPE_MAP[slot.type]; const st = slotStatus(slot, state, now);
   return `<div class="card slot ${st.claimable ? 'ready' : ''}" data-slot="${slot.id}" data-ready="${st.claimable ? 1 : 0}" data-cycles="${st.cycles}">
-    <div class="slot-top"><div><b>${type.name}</b><small>${zone.name} · ${fmtDuration(slot.dur)}</small></div>
+    <div class="slot-top"><div><b>${type.name}${slot.risk ? ' <em class="riskb">Rischiosa</em>' : ''}</b><small>${zone.name} · ${fmtDuration(slot.dur)} · ${(ORIENT_MAP[slot.orient] || ORIENT_MAP.bil).name}</small></div>
       <label class="switch" title="Ripete la missione finché non torni (max ${BASE_OFFLINE_CAP_H}h)">
         <input type="checkbox" data-change="repeat" data-id="${slot.id}" ${slot.repeat ? 'checked' : ''}>
         <span class="knob"></span><span class="switch-label">${icon('repeat')} Ripeti</span></label></div>
@@ -55,8 +55,8 @@ function postureCard(state) {
   return `<section class="card posture"><h4 class="sub" style="margin-top:0">Postura di battaglia</h4>
     <div class="seg">${Object.entries(POSTURES).map(([id, p]) => `<button type="button" class="${cur === id ? 'on' : ''}" data-act="posture" data-id="${id}" data-tip-title="${p.name}" data-tip="${esc(p.desc)}">${p.name}</button>`).join('')}</div>
     <p class="hint">${esc(POSTURES[cur].desc)} Vale per tutti gli scontri. Se perdi uno scontro di missione ottieni solo il ${Math.round(BALANCE.lossRewardPct * 100)}% di XP e oro e meno bottino.</p>
-    ${comps.length ? `<p class="hint comp-note">${icon('paw')} Se cadi, ${comps.map((c) => `<b>${esc(c.name)}</b>`).join(' e poi ')} ${comps.length > 1 ? 'subentrano' : 'subentra'} nei boss, nelle Incursioni e nelle Spedizioni.</p>`
-      : state.player.level >= COMP_SLOT_LEVELS[0] ? '<p class="hint comp-note">Non hai compagni schierati: reclutali in Altro → Compagni e cavalcature.</p>' : `<p class="hint">Al livello ${COMP_SLOT_LEVELS[0]} potrai reclutare compagni che subentrano quando cadi.</p>`}</section>`;
+    ${comps.length ? `<p class="hint comp-note">${icon('paw')} Se cadi, ${comps.map((c) => `<b>${esc(c.name)}</b>`).join(' e poi ')} ${comps.length > 1 ? 'subentrano' : 'subentra'} nei boss e nelle missioni più dure (Incursioni, Spedizioni, Cacce, Assedi).</p>`
+      : state.player.level >= COMP_SLOT_LEVELS[0] ? '<p class="hint comp-note">Non hai ancora scelto un compagno: la scelta è in Altro → Compagni e cavalcature.</p>' : `<p class="hint">Al livello ${COMP_SLOT_LEVELS[0]} potrai reclutare compagni che subentrano quando cadi.</p>`}</section>`;
 }
 function bossBlock(state, zone, locked) {
   const b = ZONE_ENEMIES[zone.id].boss; const bs = bossStatus(state, zone.id);
@@ -83,21 +83,32 @@ export function missionsScreen(state) {
     return `<button type="button" class="zone-chip ${z.id === zone.id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-act="zone" data-zone="${z.id}">${locked ? icon('lock') : ''}<span>${z.id}</span></button>`; }).join('');
   const lockWhy = zoneLockReason(state, zone.id); const zoneLocked = !!lockWhy;
   const mobs = ZONE_ENEMIES[zone.id].mobs.map((m) => `<span class="mob" data-tip-title="${esc(m.name)}" data-tip="Elemento: ${ELEMENTS[m.element].name}"><img src="${enemyImage(zone.id, m.key)}" alt="" loading="lazy" onerror="this.remove()"></span>`).join('');
+  const orient = ORIENT_MAP[ui.orient] || ORIENT_MAP.bil; const riskLock = riskLockReason(state, zone.id); const risk = ui.risk && !riskLock;
   const cards = MISSION_TYPES.map((t) => {
-    const r = previewRewards(zone, t, mods); const dur = missionDurationMs(t, mods, 1) / 60000; const enc = ENCOUNTERS[t.id];
-    const disabled = zoneLocked || free <= 0; const reason = zoneLocked ? 'Bloccata' : free <= 0 ? 'Slot pieni' : 'Avvia';
+    const r = previewRewards(zone, t, mods, orient.id, risk); const dur = missionDurationMs(t, mods, 1) / 60000; const enc = ENCOUNTERS[t.id];
+    const tl = typeLockReason(state, zone.id, t.id);
+    const disabled = zoneLocked || !!tl || free <= 0; const reason = zoneLocked ? 'Bloccata' : tl ? tl : free <= 0 ? 'Slot pieni' : 'Avvia';
     const guarantee = t.guarantee ? `<span class="chip r-${t.guarantee}">Garantito: ${RARITY_MAP[t.guarantee].name}+</span>` : '';
     const n = enc.mobs + enc.elites; const comp = COMP_CONTEXTS.includes(t.id) && activeCompanions(state, t.id).length ? `<span class="chip comp-chip">${icon('paw')} Compagno in riserva</span>` : '';
-    return `<div class="card mission"><div class="mission-head"><div><b>${t.name}</b><small>${icon('clock')} ${fmtMinutes(dur)}${mods.timeRed ? ` <em>(-${fmtDec(mods.timeRed)}%)</em>` : ''}</small></div>
+    const lvOff = enc.lvOff + (risk ? RISK.lvOff : 0);
+    return `<div class="card mission ${tl ? 'mlocked' : ''}"><div class="mission-head"><div><b>${t.name}</b><small>${icon('clock')} ${fmtMinutes(dur)}${mods.timeRed ? ` <em>(-${fmtDec(mods.timeRed)}%)</em>` : ''}${t.note ? ` · ${esc(t.note)}` : ''}</small></div>
       <button type="button" class="btn btn-primary btn-sm" data-act="start" data-zone="${zone.id}" data-type="${t.id}" ${disabled ? 'disabled' : ''}>${reason}</button></div>
       <div class="reward-row"><span>XP <b>${fmtNum(r.xp)}</b></span><span>${icon('coin')} <b>${fmtNum(r.gold)}</b></span>
       <span>${icon('gem')} <b>${r.matLo === r.matHi ? r.matLo : `${r.matLo}-${r.matHi}`}</b></span><span>${icon('bag')} <b>${r.rolls}</b> tiri</span></div>
-      <div class="enc-row"><span>${icon('swords')} ${n} ${n === 1 ? 'nemico' : 'nemici'}${enc.elites ? ' (1 élite)' : ''}${enc.lvOff > 0 ? ` · livello +${enc.lvOff}` : ''}</span>${zoneLocked ? '' : winChip(winEstimate(state, zone, t.id))}</div>${guarantee}${comp}</div>`;
+      <div class="enc-row"><span>${icon('swords')} ${n} ${n === 1 ? 'nemico' : 'nemici'}${enc.elites ? ` (${enc.elites} élite)` : ''}${lvOff > 0 ? ` · livello +${lvOff}` : ''}</span>${zoneLocked || tl ? '' : winChip(winEstimate(state, zone, t.id, risk))}</div>${guarantee}${comp}</div>`;
   }).join('');
+  const orientPanel = `<section class="card orient"><h4 class="sub" style="margin-top:0">Su cosa punti?</h4>
+    <div class="chips-row">${ORIENTATIONS.map((o) => `<button type="button" class="ochip ${orient.id === o.id ? 'on' : ''}" data-act="orient" data-id="${o.id}" data-tip-title="${esc(o.name)}" data-tip="${esc(o.desc)}">${esc(o.name)}</button>`).join('')}</div>
+    <p class="hint" style="margin:6px 0 8px">${esc(orient.desc)}</p>
+    <label class="switch risk-sw ${riskLock ? 'off' : ''}">
+      <input type="checkbox" data-change="risk" ${risk ? 'checked' : ''} ${riskLock ? 'disabled' : ''}><span class="knob"></span>
+      <span class="switch-label">${icon('skull')} Rischiosa · ${riskLock ? `si sblocca a ${riskLock.toLowerCase()}` : `+50% ricompense, +1 tiro, nemici +${RISK.lvOff} livelli`}</span></label>
+    ${risk ? `<p class="hint warn" style="margin:6px 0 0">Se perdi ottieni solo il ${Math.round(RISK.lossPct * 100)}% delle ricompense.</p>` : ''}</section>`;
   return `${testBar(state)}
     <h2 class="section-title">Missioni attive <span class="count">${state.missions.length}/${total}</span></h2>${active}${empties}${lockedNote}
     <p class="hint">Con <b>Ripeti</b> la missione continua anche mentre sei via, fino a ${fmtDuration(offlineCapMs(mods)).replace(/ 00m/, '')} di progressi offline. A ogni ciclo affronti i nemici della zona.</p>
     ${postureCard(state)}
+    ${orientPanel}
     <h2 class="section-title">Zone</h2><div class="zone-chips">${zoneChips}</div>
     <section class="zone-banner" style="--z1:${zone.colors[0]};--z2:${zone.colors[1]}"><h3>${esc(zone.name)}</h3><p>${esc(zone.desc)}</p>
       <div class="zone-meta"><span>Livelli ${zone.minLv}-${zone.maxLv}</span><span>${icon('gem')} ${esc(zone.material.name)}</span></div>
@@ -126,13 +137,13 @@ function unlocksOf(res) {
   const marks = [[15, 'Grande Archivio sbloccato (Altro)'], [20, 'Hai diritto a un uovo di cavalcatura (scheda Eroe)'], [30, 'Compagni sbloccati (Altro → Compagni e cavalcature)'], [40, 'Secondo posto da compagno sbloccato']];
   for (const [lv, text] of marks) if (res.levelFrom < lv && res.levelTo >= lv) unlocks.push(text);
   for (const a of [[15, 'Nuova abilità: la seconda della tua sottoclasse!'], [30, 'Nuova abilità: la terza della tua sottoclasse!']]) if (res.levelFrom < a[0] && res.levelTo >= a[0]) unlocks.push(a[1]);
-  if (res.levelUps) unlocks.unshift(`★ +${res.levelUps * POINTS_PER_LEVEL} punti statistica: distribuiscili nella schermata Eroe`);
+  if (res.levelUps) unlocks.unshift('★ Livello su: le statistiche di base crescono. Con l’oro puoi comprare punti extra (schermata Eroe)');
   return unlocks;
 }
 export function claimResultHtml(res) {
   const zone = ZONE_MAP[res.zoneId]; const type = TYPE_MAP[res.typeId];
   return `<h3 class="center">Missione completata</h3>
-    <p class="muted center">${esc(type.name)} · ${esc(zone.name)}${res.cycles > 1 ? ` · ${res.cycles} cicli` : ''}${res.offlineCycles ? ` (${res.offlineCycles} mentre eri via)` : ''}</p>
+    <p class="muted center">${esc(type.name)}${res.risk ? ' · Rischiosa' : ''} · ${esc((ORIENT_MAP[res.orient] || ORIENT_MAP.bil).name)} · ${esc(zone.name)}${res.cycles > 1 ? ` · ${res.cycles} cicli` : ''}${res.offlineCycles ? ` (${res.offlineCycles} mentre eri via)` : ''}</p>
     ${fightSummary(res)}${res.levelUps ? `<div class="levelup">Livello ${res.levelTo}!</div>` : ''}${unlocksOf(res).map((u) => `<div class="unlock">${esc(u)}</div>`).join('')}
     <div class="reward-big"><div><small>Esperienza</small><b>+${fmtNum(res.xp)}</b></div><div><small>Oro</small><b>+${fmtNum(res.gold)}</b></div>
       <div><small>${esc(res.materialName)}</small><b>+${fmtNum(res.mats)}</b></div></div>

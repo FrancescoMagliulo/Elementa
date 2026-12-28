@@ -3,3 +3,5 @@ import { emptyAlloc } from '../core/storage.js';
 export const freshCreate = () => ({ name: '', element: null, subclass: null, look: null, aura: 'element', title: '' });
 export const ui = { tab: 'hero', zone: 1, filter: 'all', sort: 'rarity', draft: emptyAlloc(), create: freshCreate(),
   craft: { zone: 1, slot: 'arma' }, fuse: { slot: 'arma', sel: [] }, more: 'menu', arch: null };
+// v0.7: personaggio mostrato nella schermata Eroe (0 = eroe, 1-2 = compagni), orientamento e rischio delle missioni
+ui.charIdx = 0; ui.orient = 'bil'; ui.risk = false;

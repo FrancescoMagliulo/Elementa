@@ -3,6 +3,7 @@ import { SAVE_VERSION } from './version.js';
 import { STAT_KEYS } from '../data/stats.js';
 import { ZONES } from '../data/missions.js';
 import { tierOfLevel, gearName } from '../data/gear.js';
+import { starterGear } from '../systems/companions.js';
 const KEY = 'elementa.save';
 export const defaultSettings = () => ({ timeScale: 1, posture: 'bil' });
 export const emptyAlloc = () => Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
@@ -19,7 +20,7 @@ function migrate(s) {
   s.track = { ...freshTrack(), ...(s.track || {}) };          // v0.5: imprese e obiettivi
   s.archive = { found: {}, claimed: {}, ...(s.archive || {}) }; // v0.5: Grande Archivio
   s.mounts = s.mounts || { owned: {}, active: null };         // v0.5: cavalcature
-  s.team = s.team || { owned: [], active: [] };               // v0.5: compagni
+  s.team = s.team || { owned: [] };                           // v0.5: compagni
   // v0.6: equipaggiamento di sottoclasse a 20 livelli di qualità (si ricalcolano qualità e nome dal livello dell'oggetto)
   for (const it of [...s.bag, ...Object.values(s.equipped)]) {
     if (it && it.sub) { it.tier = tierOfLevel(it.ilvl); try { it.name = gearName(it.sub, it.slot, it.tier); } catch (e) { /* ignora */ } }
@@ -34,6 +35,15 @@ function migrate(s) {
     s.player.alloc = { ...emptyAlloc(), ...(s.player.alloc || {}) };
     if (s.player.respecFree === undefined) s.player.respecFree = true;
     s.player.materials = s.player.materials || {};
+    // v0.7: i punti statistica si comprano con l'oro. Quelli non ancora spesi diventano una "banca" di punti gratuiti.
+    if (s.player.freePoints === undefined) {
+      const spent = STAT_KEYS.reduce((n, k) => n + (s.player.alloc[k] || 0), 0);
+      s.player.freePoints = Math.max(0, (s.player.level - 1) * 4 - spent); s.player.freeAllocated = spent; s.player.statSpent = 0;
+    }
+    // v0.7: compagni scelti per sempre (max 2) con equipaggiamento proprio
+    const prev = (s.team.active && s.team.active.length ? s.team.active : s.team.owned) || [];
+    s.team.owned = prev.filter((x, i) => prev.indexOf(x) === i && x !== s.player.subclass).slice(0, 2); s.team.gear = s.team.gear || {}; delete s.team.active;
+    for (const sub of s.team.owned) if (!s.team.gear[sub]) s.team.gear[sub] = starterGear(sub, s.player.level);
   }
   s.v = SAVE_VERSION;
   return s;

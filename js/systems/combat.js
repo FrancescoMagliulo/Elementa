@@ -6,6 +6,7 @@ import { ELEMENTS } from '../data/elements.js';
 import { abilitiesFor } from '../data/classes.js';
 import { weaponTrait, shieldTrait, WEAPON_KIND, heroTier } from '../data/gear.js';
 import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage } from '../data/enemies.js';
+import { RISK } from '../data/missions.js';
 import { itemImage, mountImage } from '../data/art.js';
 import { lookOf, auraColor } from '../data/appearance.js';
 import { computeStats } from './stats.js';
@@ -35,8 +36,9 @@ export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
     maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1), def: (B.defBase + B.defLvl * lvl * g) * r.def,
     vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key), bk: `${zoneId}_${def.key}` };
 }
-export function buildEncounter(zone, typeId, playerLevel) {
-  const enc = ENCOUNTERS[typeId]; const lvl = Math.max(1, clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
+export function buildEncounter(zone, typeId, playerLevel, risk = false) {
+  const enc = risk ? { ...ENCOUNTERS[typeId], lvOff: ENCOUNTERS[typeId].lvOff + RISK.lvOff, power: ENCOUNTERS[typeId].power * RISK.power } : ENCOUNTERS[typeId];
+  const lvl = Math.max(1, clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
   const mobs = ZONE_ENEMIES[zone.id].mobs; const list = [];
   for (let i = 0; i < enc.mobs; i++) list.push({ def: pick(mobs), kind: 'mob' });
   for (let i = 0; i < enc.elites; i++) list.splice(1, 0, { def: pick(mobs), kind: 'elite' });
@@ -56,7 +58,8 @@ export function heroMeta(state, hero) {
     weapon: w ? { img: itemImage(w), rarity: w.rarity, kind: WEAPON_KIND[w.sub || p.subclass] || 'slash' } : null,
     shield: sh ? { img: itemImage(sh) } : null, mount: m && m.stage >= 1 ? { img: mountImage(state.mounts.active, m.stage) } : null };
 }
-export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true, weapon: { kind: WEAPON_KIND[u.sub] || 'slash' } });
+export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true,
+  weapon: u.weaponItem ? { img: itemImage(u.weaponItem), rarity: u.weaponItem.rarity, kind: WEAPON_KIND[u.sub] || 'slash' } : { kind: WEAPON_KIND[u.sub] || 'slash' } });
 
 export function simulate(player, enemies, { log = false, maxActions = 300, companions = [], summon = null } = {}) {
   const mk = (u) => ({ ...u, hp: u.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: {}, st: {}, acts: 0, wt: u.wt || {}, sht: u.sht || {} });
@@ -185,8 +188,8 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
   push({ k: 'end', win });
   return { win, events: ev, actions, hpLeft: H.hp / H.maxHp, companionUsed };
 }
-export function estimateWin(state, zone, typeId, posture, n = 20) {
+export function estimateWin(state, zone, typeId, posture, n = 20, risk = false) {
   const hero = playerUnit(state, posture); const comps = activeCompanions(state, typeId); let w = 0;
-  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level); if (simulate(hero, enc.units, { companions: comps, summon: enc.summon }).win) w++; }
+  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level, risk); if (simulate(hero, enc.units, { companions: comps, summon: enc.summon }).win) w++; }
   return Math.round((w / n) * 100);
 }

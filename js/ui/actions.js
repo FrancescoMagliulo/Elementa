@@ -10,8 +10,8 @@ import { subclassesOf } from '../data/classes.js';
 import { startMission, claimMission, cancelMission, slotStatus, rescaleMissions, fightBoss } from '../systems/missions.js';
 import { POSTURES } from '../systems/combat.js';
 import { sellValue } from '../systems/progression.js';
-import { emptyAlloc, availablePoints, sumAlloc, suggestDistribution, addToDraft, respecCost } from '../systems/allocation.js';
-import { canEquip } from '../systems/loot.js';
+import { emptyAlloc, sumAlloc, suggestDistribution, addToDraft, draftPlan, buyDraft, respec, respecRefund } from '../systems/allocation.js';
+import { canEquipOn } from '../systems/loot.js';
 import * as F from '../systems/forge.js';
 import * as Feats from '../systems/feats.js';
 import * as Arch from '../systems/archive.js';
@@ -21,6 +21,7 @@ import { fmtNum } from '../core/format.js';
 import { ui, freshCreate } from './uistate.js';
 import { openModal, closeModal, closeAllModals, replaceModal, modalDepth, toast, confirmDialog } from './dom.js';
 import { findItem, itemModalHtml, slotModalHtml } from './components.js';
+import { COMPANIONS, RECRUIT } from '../data/companions.js';
 import { claimResultHtml, bossResultHtml } from './screens/missions.js';
 import { bulkModalHtml, bulkCandidates } from './screens/inventory.js';
 import { customizeModalHtml } from './screens/customize.js';
@@ -73,7 +74,7 @@ export async function handleClick(act, el) {
     case 'goto-alloc': { const t = document.getElementById('alloc'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'stat-add': {
       const k = el.dataset.stat; if (!STAT_KEYS.includes(k)) break;
-      ui.draft = addToDraft(state, ui.draft, k, Number(el.dataset.n) || 1, availablePoints(state.player)); render(); break;
+      ui.draft = addToDraft(state, ui.draft, k, Number(el.dataset.n) || 1); render(); break;
     }
     case 'stat-sub': {
       const k = el.dataset.stat;
@@ -82,54 +83,48 @@ export async function handleClick(act, el) {
     }
     case 'stat-clear': ui.draft = emptyAlloc(); render(); break;
     case 'stat-suggest': {
-      const left = availablePoints(state.player) - sumAlloc(ui.draft);
-      if (left > 0) ui.draft = suggestDistribution(state, left, ui.draft);
+      ui.draft = suggestDistribution(state, 60, ui.draft);
+      if (!sumAlloc(ui.draft)) toast('Non hai abbastanza oro per comprare punti.', 'bad');
       render(); break;
     }
     case 'stat-confirm': {
-      const total = sumAlloc(ui.draft);
-      if (!total || total > availablePoints(state.player)) { ui.draft = emptyAlloc(); render(); break; }
-      const draft = ui.draft;
-      mutate((s) => { for (const k of STAT_KEYS) s.player.alloc[k] = (s.player.alloc[k] || 0) + (draft[k] || 0); });
-      ui.draft = emptyAlloc(); toast(`${total} punti assegnati`, 'good'); break;
+      const draft = ui.draft; let res;
+      mutate((s2) => { res = buyDraft(s2, draft); });
+      if (res.error) { toast(res.error, 'bad'); render(); break; }
+      ui.draft = emptyAlloc(); toast(`${res.count} punti comprati${res.gold ? ` per ${fmtNum(res.gold)} oro` : ''}`, 'good'); break;
     }
     case 'stat-respec': {
-      const cost = respecCost(state.player);
-      if (state.player.gold < cost) { toast(`Servono ${fmtNum(cost)} oro.`, 'bad'); break; }
-      const ok = await confirmDialog({ title: 'Azzerare i punti statistica?',
-        text: cost ? `Tutti i punti tornano disponibili per ridistribuirli. Costo: ${fmtNum(cost)} oro.`
-          : 'Tutti i punti tornano disponibili per ridistribuirli. Questa volta è gratis; le prossime costeranno oro.', confirmLabel: 'Azzera' });
+      const refund = respecRefund(state.player);
+      const ok = await confirmDialog({ title: 'Azzerare i punti statistica?', text: `Riavrai ${fmtNum(refund)} oro (il 50% di quello speso) e i punti gratuiti che avevi usato. Poi potrai ricomprare i punti come preferisci.`, confirmLabel: 'Azzera' });
       if (!ok) break;
-      mutate((s) => { s.player.gold -= cost; s.player.alloc = emptyAlloc(); s.player.respecFree = false; });
-      ui.draft = emptyAlloc(); toast('Punti azzerati: ridistribuiscili!', 'good'); break;
+      mutate((s2) => { respec(s2); }); ui.draft = emptyAlloc(); toast(`Punti azzerati: +${fmtNum(refund)} oro`, 'good'); break;
     }
     // ---------- oggetti ----------
-    case 'slot': openModal(slotModalHtml(state, el.dataset.slot)); break;
+    case 'slot': openModal(slotModalHtml(state, el.dataset.slot, el.dataset.owner || 'hero')); break;
     case 'item': {
       const found = findItem(state, id);
       if (!found) { toast('Oggetto non più disponibile.'); break; }
       if (found.item.isNew) mutate(() => { found.item.isNew = false; });
-      showModal(itemModalHtml(getState(), found.item, found.where)); break;
+      showModal(itemModalHtml(getState(), found.item, found.where, found.owner)); break;
     }
     case 'equip': {
-      let name = ''; let denied = false;
-      mutate((s) => {
-        const idx = s.bag.findIndex((i) => i.id === id); if (idx < 0) return;
-        const item = s.bag[idx]; if (!canEquip(s, item)) { denied = true; return; }
-        const old = s.equipped[item.slot];
-        s.bag.splice(idx, 1); if (old) s.bag.push(old); s.equipped[item.slot] = item; name = item.name;
+      const owner = el.dataset.owner || 'hero'; let name = ''; let denied = false;
+      mutate((s2) => {
+        const item = s2.bag.find((i) => i.id === id); if (!item) return;
+        if (!canEquipOn(s2, item, owner)) { denied = true; return; }
+        const r = Cmp.equipOn(s2, id, owner); if (r.ok) name = r.item.name;
       });
-      if (denied) { toast('Questo equipaggiamento è di un’altra sottoclasse.', 'bad'); break; }
-      closeAllModals(); if (name) toast(`${name} equipaggiato`, 'good'); break;
+      if (denied) { toast('Quell’equipaggiamento non è adatto a questo personaggio.', 'bad'); break; }
+      closeAllModals(); if (name) toast(`${name} equipaggiato${owner !== 'hero' ? ` su ${COMPANIONS[owner].name}` : ''}`, 'good'); break;
     }
     case 'unequip': {
       if (state.bag.length >= INVENTORY_CAP) { toast('Zaino pieno.', 'bad'); break; }
-      mutate((s) => { const it = s.equipped[el.dataset.slot]; if (!it) return; delete s.equipped[el.dataset.slot]; s.bag.push(it); });
+      mutate((s2) => { Cmp.unequipFrom(s2, el.dataset.slot, el.dataset.owner || 'hero'); });
       closeAllModals(); break;
     }
     case 'lock': {
       const f = findItem(state, id); if (!f) break;
-      mutate(() => { f.item.locked = !f.item.locked; }); replaceModal(itemModalHtml(getState(), f.item, f.where)); break;
+      mutate(() => { f.item.locked = !f.item.locked; }); replaceModal(itemModalHtml(getState(), f.item, f.where, f.owner)); break;
     }
     case 'sell': {
       const f = findItem(state, id); if (!f || f.where !== 'bag' || f.item.locked) break;
@@ -153,8 +148,9 @@ export async function handleClick(act, el) {
     // ---------- missioni e scontri ----------
     case 'zone': ui.zone = Number(el.dataset.zone); render(); break;
     case 'posture': if (POSTURES[id]) { mutate((s) => { s.settings.posture = id; }); } break;
+    case 'orient': ui.orient = id; render(); break;
     case 'start': {
-      const slot = mutate((s) => startMission(s, Number(el.dataset.zone), el.dataset.type));
+      const slot = mutate((s) => startMission(s, Number(el.dataset.zone), el.dataset.type, Date.now(), { orient: ui.orient, risk: ui.risk }));
       if (slot) toast(`${ZONE_MAP[slot.zone].name}: missione avviata`, 'good'); else toast('Impossibile avviare la missione.', 'bad'); break;
     }
     case 'claim': {
@@ -165,7 +161,7 @@ export async function handleClick(act, el) {
       openModal(claimResultHtml(res)); break;
     }
     case 'hero-swing': {
-      const w = el.querySelector('.wpn'); const col = auraColor(state.player);
+      const w = el.querySelector('.wpn'); const col = el.dataset.aura || auraColor(state.player);
       if (w) { w.classList.remove('swing'); void w.offsetWidth; w.classList.add('swing'); setTimeout(() => w.classList.remove('swing'), 750); }
       burstAt(el, col, 18); break;
     }
@@ -246,8 +242,14 @@ export async function handleClick(act, el) {
     case 'mount-evolve': { const r = mutate((s) => Mnt.evolve(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('La tua cavalcatura si è evoluta!', 'good'); break; }
     case 'mount-use': mutate((s) => Mnt.setActiveMount(s, el.dataset.el)); break;
     case 'mount-buy': { const r = mutate((s) => Mnt.buyEgg(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('Nuovo uovo acquistato!', 'good'); break; }
-    case 'comp-recruit': { const r = mutate((s) => Cmp.recruit(s, el.dataset.sub)); if (r.error) toast(r.error, 'bad'); else toast('Nuovo compagno reclutato!', 'good'); break; }
-    case 'comp-toggle': { const r = mutate((s) => Cmp.toggleActive(s, el.dataset.sub)); if (r.error) toast(r.error, 'bad'); break; }
+    case 'comp-recruit': {
+      const sub = el.dataset.sub; const c = COMPANIONS[sub];
+      const ok = await confirmDialog({ title: `Scegliere ${c.name}?`, text: `La scelta è definitiva: non potrai sostituire ${c.name}. Costo: ${fmtNum(RECRUIT.gold)} oro e ${RECRUIT.matN} ${RECRUIT.matName}.`, confirmLabel: 'Scegli per sempre' });
+      if (!ok) break;
+      const r = mutate((s) => Cmp.recruit(s, sub)); if (r.error) toast(r.error, 'bad'); else { toast(`${c.name} si unisce a te!`, 'good'); ui.charIdx = getState().team.owned.length; } break;
+    }
+    case 'char': ui.charIdx = Number(el.dataset.i) || 0; hideTooltip(); render({ resetScroll: false }); break;
+    case 'goto-char': ui.tab = 'hero'; ui.charIdx = Number(el.dataset.i) || 0; render({ resetScroll: true }); break;
     // ---------- altro ----------
     case 'export': {
       const blob = new Blob([exportSave(state)], { type: 'application/json' }); const a = document.createElement('a');
@@ -265,6 +267,7 @@ export function handleChange(kind, el) {
   const state = getState();
   switch (kind) {
     case 'sort': ui.sort = el.value; render(); break;
+    case 'risk': ui.risk = !!el.checked; render(); break;
     case 'repeat': {
       const slot = state.missions.find((m) => m.id === el.dataset.id); if (!slot) break;
       if (!el.checked && slotStatus(slot, state).cycles > 1) { toast('Riscuoti prima i cicli pronti.', 'bad'); render(); break; }

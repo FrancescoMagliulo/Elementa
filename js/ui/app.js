@@ -6,7 +6,7 @@ import { slotStatus, claimableCount } from '../systems/missions.js';
 import { craftStatus } from '../systems/forge.js';
 import { ensureDaily } from '../systems/feats.js';
 import { hatchStatus } from '../systems/mounts.js';
-import { availablePoints, sumAlloc } from '../systems/allocation.js';
+import { freePoints, sumAlloc } from '../systems/allocation.js';
 import { ui } from './uistate.js';
 import { icon } from './icons.js';
 import { esc } from './dom.js';
@@ -34,7 +34,7 @@ export function render({ resetScroll = false } = {}) {
       <b>${esc(p.name)}</b><span class="tb-lv">Liv. ${p.level}</span>${state.settings.timeScale > 1 ? `<span class="tb-test">×${state.settings.timeScale}</span>` : ''}</div>
       <div class="tb-gold">${icon('coin')} <b>${fmtNum(p.gold)}</b></div>`;
     screen.innerHTML = (SCREENS[ui.tab] || heroScreen)(state);
-    const claimable = claimableCount(state); const points = Math.max(0, availablePoints(p) - sumAlloc(ui.draft));
+    const claimable = claimableCount(state); const points = Math.max(0, freePoints(p) - sumAlloc(ui.draft));
     const fj = craftStatus(state); const mb = moreBadge(state);
     nav.innerHTML = TABS.map((t) => {
       let badge = '';
