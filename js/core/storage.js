@@ -3,7 +3,9 @@ import { SAVE_VERSION } from './version.js';
 import { STAT_KEYS } from '../data/stats.js';
 import { ZONES } from '../data/missions.js';
 import { tierOfLevel, gearName } from '../data/gear.js';
+import { SLOT_MAP, RARITY_MAP, PCT_STAT_KEYS, statGrowth } from '../data/items.js';
 import { starterGear } from '../systems/companions.js';
+import { freshDungeon, freshTower } from '../systems/dungeon.js';
 const KEY = 'elementa.save';
 export const defaultSettings = () => ({ timeScale: 1, posture: 'bil' });
 export const emptyAlloc = () => Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
@@ -16,14 +18,27 @@ function migrate(s) {
   s.stats = s.stats || { missionsDone: 0 };
   s.stats.wins = s.stats.wins || 0; s.stats.losses = s.stats.losses || 0;
   s.forge = s.forge || { job: null };                        // v0.4: forgia e boss
-  s.bossCd = s.bossCd || {}; s.bossKills = s.bossKills || {};
+  s.bossCd = s.bossCd || {}; s.bossKills = s.bossKills || {}; s.bossLevel = s.bossLevel || {}; s.bossBest = s.bossBest || {};
   s.track = { ...freshTrack(), ...(s.track || {}) };          // v0.5: imprese e obiettivi
   s.archive = { found: {}, claimed: {}, ...(s.archive || {}) }; // v0.5: Grande Archivio
   s.mounts = s.mounts || { owned: {}, active: null };         // v0.5: cavalcature
   s.team = s.team || { owned: [] };                           // v0.5: compagni
+  s.dungeon = { ...freshDungeon(), ...(s.dungeon || {}) }; s.tower = { ...freshTower(), ...(s.tower || {}) }; // v0.8
   // v0.6: equipaggiamento di sottoclasse a 20 livelli di qualità (si ricalcolano qualità e nome dal livello dell'oggetto)
-  for (const it of [...s.bag, ...Object.values(s.equipped)]) {
+  const allGear = () => [...s.bag, ...Object.values(s.equipped), ...Object.values((s.team && s.team.gear) || {}).flatMap((g) => Object.values(g))];
+  for (const it of allGear()) {
     if (it && it.sub) { it.tier = tierOfLevel(it.ilvl); try { it.name = gearName(it.sub, it.slot, it.tier); } catch (e) { /* ignora */ } }
+  }
+  // v0.8: la rarità non moltiplica più le statistiche ma dà un bonus di livello: si ricalcolano le statistiche base di ogni oggetto
+  const hash01 = (str) => { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+  for (const it of allGear()) {
+    if (!it || it.v >= 2 || !SLOT_MAP[it.slot] || !RARITY_MAP[it.rarity]) continue;
+    const eff = it.ilvl + RARITY_MAP[it.rarity].lv; const variance = 0.92 + hash01(it.id) * 0.16; const stats = {};
+    for (const [stat, base] of Object.entries(SLOT_MAP[it.slot].base)) {
+      const isPct = PCT_STAT_KEYS.includes(stat); const v = base * statGrowth(isPct, eff) * variance;
+      stats[stat] = isPct ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v));
+    }
+    it.stats = stats; it.v = 2;
   }
   // v0.6: le zone si aprono battendo il boss della precedente. Chi aveva già raggiunto un livello mantiene le zone 1-5 che poteva usare.
   if (s.zoneMax === undefined && s.player) s.zoneMax = Math.max(1, ...ZONES.filter((z) => z.id <= 5 && s.player.level >= z.minLv).map((z) => z.id));

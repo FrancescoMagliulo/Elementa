@@ -35,7 +35,7 @@ export function playBattle(f) {
     root.innerHTML = `
       <div class="b-top"><div class="b-title">${esc(f.title)}</div>
         <div class="b-ctl"><button type="button" data-b="1" class="on">×1</button><button type="button" data-b="2">×2</button><button type="button" data-b="4">×4</button>
-        <button type="button" data-b="skip" class="skip">Salta ▸▸</button></div></div>
+        <button type="button" data-b="skip" class="skip">Salta â–¸â–¸</button></div></div>
       <div class="b-field">
         <div class="b-enemies n${f.enemies.length}">${enemies}</div>
         <div class="b-vs">⚔</div>
@@ -97,7 +97,7 @@ export function playBattle(f) {
           flash(ev.t, 'hurt', 320);
           if (!S.skipped) hitSparks(art(ev.t), ev.crit ? '#ffd45a' : elColor(meta[ev.a].element), ev.crit);
           if (ev.crit) shakeScreen(5, 260);
-          float(ev.t, `${ev.blocked ? '🛡 ' : ''}-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : isHeroSide(ev.t) ? 'dmg-me' : 'dmg');
+          float(ev.t, `${ev.blocked ? 'ðŸ›¡ ' : ''}-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : isHeroSide(ev.t) ? 'dmg-me' : 'dmg');
           applyHp(ev);
           log(`${nm(ev.a)} colpisce ${nm(ev.t)}: <b>-${fmt(ev.d)}</b>${ev.crit ? ' <u>critico!</u>' : ''}${ev.lucky ? ' <u>fortuna!</u>' : ''}${ev.em > 1 ? ' <span class="adv">vantaggio elementale</span>' : ev.em < 1 ? ' <span class="res">resistito</span>' : ''}${ev.blocked ? ' <span class="res">(bloccato)</span>' : ''}${ev.abs ? ' <span class="res">(scudo)</span>' : ''}${ev.kill ? ` — <b>${esc(meta[ev.t].name)} cade</b>` : ''}`, isHeroSide(ev.t) ? 'in' : 'out');
           if (ev.kill && !isHeroSide(ev.t)) { const u = $u(ev.t); if (u) u.classList.add('ko'); }

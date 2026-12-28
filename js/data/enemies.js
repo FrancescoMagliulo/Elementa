@@ -47,8 +47,8 @@ export const ENCOUNTERS = {
 };
 export const BALANCE = {
   hpBase: 40, hpLvl: 18, atkBase: 5, atkLvl: 2.1, defBase: 2, defLvl: 1.2, grow: 0.01,
-  zoneMul: [1, 1.05, 1.15, 1.4, 1.55, 1.5, 1.5, 1.5, 1.5, 1.45], eliteHp: 1.4, eliteAtk: 1.2, bossLvOff: 2, bossPower: 1.3, bossZoneScale: [1, 1, 1, 1, 1, 0.92, 0.88, 0.84, 0.8, 0.76],
-  summonPower: 0.55, maxSummons: 3, enrageAtk: 1.35, enrageVel: 1.1, weakBonus: 1.25, guardCharged: 0.7,
+  zoneMul: [1, 1.05, 1.15, 1.4, 1.55, 1.5, 1.5, 1.5, 1.5, 1.45], eliteHp: 1.4, eliteAtk: 1.2, bossLvOff: 2, bossPower: 1.3, bossZoneScale: [1.5, 1.05, 0.74, 0.94, 0.94, 0.88, 0.98, 0.78, 0.79, 0.68],
+  challengeStep: 0.07, maxChallenge: 30, recMul: 1.0, summonPower: 0.55, maxSummons: 3, enrageAtk: 1.35, enrageVel: 1.1, weakBonus: 1.25, guardCharged: 0.7,
   lossRewardPct: 0.4, bossCooldownMin: 30, bossLossCooldownMin: 10, bossXpMul: 40, bossGoldMul: 40, bossMats: 25,
 };
 const ELN = { aria: 'Aria', terra: 'Terra', acqua: 'Acqua' };
@@ -62,4 +62,17 @@ export function mechLines(boss) {
   if (x.regen) out.push(`Si rigenera del ${String(x.regen * 100).replace('.', ',')}% della vita a ogni azione.`);
   if (x.weak) out.push(`Debole contro ${ELN[x.weak]}: +25% di danno da quell’elemento.`);
   return out;
+}
+
+// Livelli di sfida dei boss (v0.8): ogni vittoria sblocca il successivo. Più vita e attacco, attacchi caricati più frequenti, furia più precoce,
+// dal livello 3 uno scudo a metà vita e dal 6 un servitore in più.
+export const challengeMul = (n) => 1 + BALANCE.challengeStep * (Math.max(1, n) - 1);
+export function bossDef(zoneId, n = 1) {
+  const base = ZONE_ENEMIES[zoneId].boss; const k = Math.max(1, n) - 1; if (!k) return base;
+  const mech = JSON.parse(JSON.stringify(base.mech || {}));
+  if (mech.charge) mech.charge.every = Math.max(2, mech.charge.every - Math.floor(k / 5));
+  if (mech.enrage) mech.enrage.after = Math.max(5, mech.enrage.after - Math.floor(k / 2)); else if (n >= 5) mech.enrage = { after: 12 };
+  if (n >= 3 && !mech.shield) mech.shield = { at: [0.5], pct: 0.08 };
+  if (mech.summon && n >= 6) mech.summon.count += 1;
+  return { ...base, mech };
 }

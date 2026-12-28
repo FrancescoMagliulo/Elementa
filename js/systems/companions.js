@@ -100,3 +100,6 @@ export function referencePower(level) {
   const stats = statsCore({ level, mods: emptyMods(), flat: gearFlat(level), pts: alloc });
   return computePower(stats, level);
 }
+
+// Potenza consigliata contro un boss: parte dalla potenza di riferimento e cresce con il livello di sfida
+export const bossRecommended = (level, challenge, challengeMulFn) => Math.round(referencePower(level) * challengeMulFn(challenge));

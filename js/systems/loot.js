@@ -1,6 +1,6 @@
 // Generazione degli oggetti e dei tiri di loot. Arma, armatura e scudo sono unici per sottoclasse (data/gear.js):
 // fino al livello 30 cade solo equipaggiamento della TUA sottoclasse; dopo ne può cadere anche di altre (per l'Archivio e gli scambi di gilda).
-import { SLOTS, slotsFor, RARITIES, RARITY_MAP, AFFIX_DEFS, UNIQUE_EFFECTS, EPITHETS, EPITHETS_EPIC, PCT_STAT_KEYS } from '../data/items.js';
+import { SLOTS, slotsFor, RARITIES, RARITY_MAP, AFFIX_DEFS, UNIQUE_EFFECTS, EPITHETS, EPITHETS_EPIC, PCT_STAT_KEYS, statGrowth } from '../data/items.js';
 import { ELEMENT_IDS } from '../data/elements.js';
 import { SUBCLASSES, SUB_IDS } from '../data/classes.js';
 import { UNIQUE_SLOTS, OPEN_LEVEL, OTHER_SUB_CHANCE, SHIELD_SUBS, hasShield, tierOfLevel, gearName } from '../data/gear.js';
@@ -48,19 +48,18 @@ export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, 
   } else if (slot.id === 'scudo') sub = pick(SHIELD_SUBS);
   const tier = tierOfLevel(ilvl);
   const element = slot.id === 'reliquia' ? pick(ELEMENT_IDS) : sub ? (chance(0.5) ? SUBCLASSES[sub].element : null) : chance(0.35) ? pick(ELEMENT_IDS) : null;
-  const stats = {};
+  const stats = {}; const eff = ilvl + rarity.lv; // la rarità non moltiplica più: dà un bonus di livello
   for (const [stat, base] of Object.entries(slot.base)) {
     const isPct = PCT_STAT_KEYS.includes(stat);
-    const growth = isPct ? 1 + 0.04 * (ilvl - 1) : 1 + 0.12 * (ilvl - 1);
-    const value = base * growth * rarity.mult * randRange(0.92, 1.08);
+    const value = base * statGrowth(isPct, eff) * randRange(0.92, 1.08);
     stats[stat] = isPct ? round1(value) : Math.max(1, Math.round(value));
   }
-  const affixes = sample(Object.keys(AFFIX_DEFS), rarity.affixes).map((key) => makeAffix(key, ilvl));
-  if (rarity.unique) { const u = pick(UNIQUE_EFFECTS); affixes.push({ key: u.key, value: u.value, unique: true, name: u.name, text: u.text }); }
+  const affixes = sample(Object.keys(AFFIX_DEFS), rarity.affixes).map((key) => makeAffix(key, eff));
+  if (rarity.unique) for (const u of sample(UNIQUE_EFFECTS, rarity.uniques || 1)) affixes.push({ key: u.key, value: u.value, unique: true, name: u.name, text: u.text });
   let name;
   if (sub) name = gearName(sub, slot.id, tier);
   else { const baseName = pick(slot.names); const epithet = rarity.index >= 3 ? pick(EPITHETS_EPIC) : pick(EPITHETS); name = rarity.id === 'comune' ? baseName : `${baseName} ${epithet}`; }
-  const it = { id: uid(), slot: slot.id, name, rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true };
+  const it = { id: uid(), slot: slot.id, name, rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true, v: 2 };
   if (sub) { it.sub = sub; it.tier = tier; }
   return it;
 }

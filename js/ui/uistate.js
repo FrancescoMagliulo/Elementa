@@ -5,3 +5,5 @@ export const ui = { tab: 'hero', zone: 1, filter: 'all', sort: 'rarity', draft: 
   craft: { zone: 1, slot: 'arma' }, fuse: { slot: 'arma', sel: [] }, more: 'menu', arch: null };
 // v0.7: personaggio mostrato nella schermata Eroe (0 = eroe, 1-2 = compagni), orientamento e rischio delle missioni
 ui.charIdx = 0; ui.orient = 'bil'; ui.risk = false;
+// v0.8: sezione delle missioni (missions | dungeon | tower) e livello di sfida scelto per ogni boss
+ui.mTab = 'missions'; ui.challenge = {};

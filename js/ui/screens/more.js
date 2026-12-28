@@ -20,6 +20,7 @@ const ROADMAP = [
   ['4', 'Livello 100 e zone 6-10', 'Dieci zone con 10 boss a meccaniche (fasi, evocazioni, attacchi caricati), zone sbloccate dai boss, Critico e Schivata a valore, 20 livelli di qualità dell’equipaggiamento', true],
   ['3++', 'Imprese e Grande Archivio', 'Obiettivi giornalieri, imprese a gradi, album di collezione con bonus', true],
   ['5', 'Economia e squadra', 'Punti statistica comprati con l’oro, missioni con orientamento e rischio, compagni con equipaggiamento proprio (scorri nella schermata Eroe), 7 stadi di equipaggiamento', true],
+  ['5+', 'Oggetti bilanciati, dungeon e Torre', 'La rarità dà un bonus di livello (il livello conta di più), livelli di sfida dei boss, 10 super dungeon con oggetti Mitici, Torre infinita, 9 stadi di equipaggiamento', true],
   ['6', 'Miniera e pietre', 'Estrai pietre, potenziale e incastonale nell’equipaggiamento (possono fallire e perdere le pietre)', false],
   ['7', 'Torre infinita e dungeon', 'Piani a boss con leggendari ogni tot, dungeon a percorso con compagni', false],
   ['8', 'Account e cloud', 'Login e salvataggio online (Supabase)', false],
@@ -40,8 +41,8 @@ function settings(state) {
     <h2 class="section-title">Come funziona</h2><section class="card howto">
       <p>1. Avvia una <b>missione</b>: il timer corre anche quando chiudi il gioco. A ogni riscossione affronti i <b>nemici</b> della zona.</p>
       <p>2. Avvia una missione scegliendo <b>su cosa puntare</b> (esperienza, oro, materiali o bottino) e, se vuoi, la modalità <b>rischiosa</b>. Il tuo eroe usa in automatico le <b>3 abilità</b> della sua sottoclasse (livello 1, 15 e 30). Scegli la <b>postura</b> e equipaggia gli oggetti migliori: arma, armatura (e scudo) cadono solo della <b>tua sottoclasse</b>.</p>
-      <p>3. Salendo di livello le statistiche crescono da sole. I <b>punti statistica</b> si <b>comprano con l’oro</b> (ogni punto costa più del precedente): segui le ★ della tua build.</p>
-      <p>4. Nella <b>Forgia</b> crei, potenzi, riforgi e fondi oggetti. Sfida il <b>boss di zona</b> per oggetti epici e un leggendario la prima volta.</p>
+      <p>3. Salendo di livello le statistiche crescono da sole. I <b>punti statistica</b> si <b>comprano con l’oro</b> (ogni punto costa più del precedente): segui le â˜… della tua build.</p>
+      <p>4. Il <b>livello</b> di un oggetto conta più della rarità: una Comune di livello 80 batte una Leggendaria di livello 50. Nella <b>Forgia</b> crei, potenzi, riforgi e fondi oggetti. Sfida il <b>boss di zona</b>: ogni vittoria sblocca un <b>livello di sfida</b> più duro con oggetti di livello più alto. Dai <b>super dungeon</b> e dalla <b>Torre</b> (scheda Missioni) arrivano gli oggetti <b>Mitici</b>.</p>
       <p>5. <b>Livello ${ARCHIVE_LEVEL}</b>: Grande Archivio. <b>Livello ${EGG_LEVEL}</b>: uovo di cavalcatura. <b>Livello ${COMP_SLOT_LEVELS[0]}</b>: scegli per sempre il tuo compagno (il secondo al ${COMP_SLOT_LEVELS[1]}): ha il suo equipaggiamento e subentra quando cadi.</p>
       <p>6. Ogni giorno completa gli <b>obiettivi</b> e riscuoti le <b>imprese</b> per oro, esperienza e bonus.</p>
       <p class="muted small">Per provare il gioco più in fretta trovi la <b>Velocità test</b> in cima alla schermata Missioni.</p></section>

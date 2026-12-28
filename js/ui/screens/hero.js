@@ -31,7 +31,7 @@ function tipFor(stat, sub, recommended) {
   const lines = [info.desc, `Ogni punto: ${fmtPerPoint(stat)}${info.cap ? ` · massimo ${info.cap}%` : ''}.`,
     info.combat ? 'Conta nella Potenza e negli scontri.' : 'Aumenta la rarità del bottino e dà colpi fortunati negli scontri.'];
   if (info.rating) lines.push('Più sali di livello, più valore serve per la stessa percentuale: tienilo aggiornato con punti e oggetti.');
-  if (recommended) lines.push(`★ Consigliata per la tua sottoclasse (${sub.name}).`);
+  if (recommended) lines.push(`â˜… Consigliata per la tua sottoclasse (${sub.name}).`);
   return lines.join('\n');
 }
 function allocCard(state) {
@@ -45,10 +45,10 @@ function allocCard(state) {
     const cost = nextCost(state, draft, k);
     return `<div class="astat ${rec ? 'rec' : ''}">
       <div class="astat-main"><span class="stat-name" tabindex="0" data-tip-title="${esc(info.name)}" data-tip="${esc(tipFor(k, sub, rec))}">
-          ${statIcon(k)} ${info.name}${rec ? ' <i class="star">★</i>' : ''} <i class="info">i</i></span>
+          ${statIcon(k)} ${info.name}${rec ? ' <i class="star">â˜…</i>' : ''} <i class="info">i</i></span>
         <small>${fmtPerPoint(k)} a punto · comprati ${p.alloc[k] || 0}${info.rating ? ` · valore ${fmtNum(base[`${k}v`])}` : ''}${capped ? ' · <em class="max">MAX</em>' : ''}</small>
         <small class="costline">Prossimo punto: <b>${bank > draftSum ? 'gratis' : `${fmtNum(cost)} oro`}</b></small></div>
-      <div class="astat-val"><b>${fmtStat(k, base[k])}</b>${d ? `<em class="gain">→ ${fmtStat(k, after[k])}</em>` : ''}</div>
+      <div class="astat-val"><b>${fmtStat(k, base[k])}</b>${d ? `<em class="gain">â†’ ${fmtStat(k, after[k])}</em>` : ''}</div>
       <div class="astat-ctl">
         <button type="button" class="pm" data-act="stat-sub" data-stat="${k}" ${d ? '' : 'disabled'} aria-label="Togli un punto a ${info.name}">−</button>
         <span class="dr ${d ? 'on' : ''}">${d ? `+${d}` : ''}</span>
@@ -60,12 +60,12 @@ function allocCard(state) {
   return `<h2 class="section-title">Statistiche</h2><section class="card alloc">
     <div class="alloc-head"><div class="alloc-gold">${goldChip(p.gold)}</div>
       <div class="muted small">${bank ? `Punti gratuiti: <b>${bank}</b><br>` : ''}Comprati: ${spent}</div></div>
-    <p class="build"><b>Build consigliata · ${esc(sub.name)}.</b> ${esc(sub.build)} Le statistiche con <i class="star">★</i> sono quelle su cui conviene puntare.</p>
+    <p class="build"><b>Build consigliata · ${esc(sub.name)}.</b> ${esc(sub.build)} Le statistiche con <i class="star">â˜…</i> sono quelle su cui conviene puntare.</p>
     <p class="hint" style="margin:0 0 8px">Salendo di livello le statistiche di base crescono da sole. I punti extra si <b>comprano con l’oro</b>: ogni punto nella stessa statistica costa più del precedente.</p>
     <div class="astats">${rows}</div>
     <div class="plan ${draftSum ? 'on' : ''}">${draftSum ? `Bozza: <b>${draftSum}</b> punti · costo <b>${fmtNum(plan.gold)} oro</b>${plan.free ? ` (${plan.free} gratuiti)` : ''}` : 'Scegli quanti punti comprare con + e +5.'}</div>
     <div class="alloc-foot">
-      <button type="button" class="btn btn-ghost btn-sm" data-act="stat-suggest">★ Consigliato</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="stat-suggest">â˜… Consigliato</button>
       <button type="button" class="btn btn-ghost btn-sm" data-act="stat-clear" ${draftSum ? '' : 'disabled'}>Annulla</button>
       <button type="button" class="btn btn-primary btn-sm" data-act="stat-confirm" ${draftSum && plan.gold <= p.gold ? '' : 'disabled'}>Compra${draftSum ? ` (${draftSum})` : ''}</button></div>
     <div class="alloc-foot2"><button type="button" class="btn btn-ghost btn-sm" data-act="stat-respec" ${spent ? '' : 'disabled'}>Azzera i punti · rimborso ${fmtNum(refund)} oro</button></div>
@@ -98,7 +98,7 @@ function heroPage(state) {
       <div class="lvl-row"><span class="lvl">Livello ${p.level}</span><span class="muted">${need ? `${fmtNum(p.xp)} / ${fmtNum(need)} XP` : 'Livello massimo'}</span></div>
       <div class="bar xp"><i style="width:${pct}%"></i></div></div>
     <div class="power-badge"><small>Potenza</small><b>${fmtNum(power)}</b></div></section>
-  ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">★ Hai ${toSpend} punti gratuiti da distribuire</button>` : ''}
+  ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">â˜… Hai ${toSpend} punti gratuiti da distribuire</button>` : ''}
   <section class="doll-stage el-${el.id}" style="--aura:${aura}">
     <div class="doll-col">${LEFT.map((id) => dollSlot(state, id)).join('')}</div>
     <div class="doll-char tier-${tier}" data-act="hero-swing" title="Tocca per mostrare l’arma">${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
@@ -128,7 +128,7 @@ export function charBar(state) {
       <img src="${lookFace(o === 'hero' ? lookOf(state.player).id : COMPANIONS[o].look)}" alt=""><span>${esc(o === 'hero' ? state.player.name : COMPANIONS[o].name)}</span></button>`).join('');
   const pending = state.player.level >= COMP_SLOT_LEVELS[0] && state.team.owned.length < Math.min(2, COMP_SLOT_LEVELS.filter((l) => state.player.level >= l).length);
   const hint = list.length > 1 ? '<p class="hint center swipe-hint">Scorri a destra o a sinistra per cambiare personaggio.</p>'
-    : pending ? '<button type="button" class="points-banner" data-act="goto-team">★ Puoi scegliere un compagno (scelta definitiva)</button>'
+    : pending ? '<button type="button" class="points-banner" data-act="goto-team">â˜… Puoi scegliere un compagno (scelta definitiva)</button>'
       : `<p class="hint center">Al livello ${COMP_SLOT_LEVELS[0]} potrai scegliere il tuo primo compagno: avrà un suo equipaggiamento.</p>`;
   return `<div class="char-bar">${chips}</div>${hint}`;
 }

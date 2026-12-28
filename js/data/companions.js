@@ -2,9 +2,9 @@
 // scorrendo a destra e a sinistra) e subentrano quando il tuo eroe cade, uno alla volta (mai insieme a lui sul campo).
 export const COMP_SLOT_LEVELS = [30, 40];             // livello a cui si sblocca il 1° e il 2° posto da compagno
 export const COMP_MAX = 2;
-export const COMP_CONTEXTS = ['boss', 'lunga', 'spedizione', 'caccia', 'assedio']; // dove intervengono
+export const COMP_CONTEXTS = ['boss', 'lunga', 'spedizione', 'caccia', 'assedio', 'dungeon', 'torre']; // dove intervengono
 export const COMP_LEVEL_OFFSET = 2;                   // livello del compagno = livello dell'eroe - 2
-export const COMP_POWER = 0.9;                        // forza rispetto a un eroe con lo stesso equipaggiamento
+export const COMP_POWER = 0.6;                        // forza rispetto a un eroe con lo stesso equipaggiamento
 export const COMP_POINTS_PER_LEVEL = 2.4;             // punti statistica distribuiti da soli seguendo la build della sottoclasse
 export const RECRUIT = { gold: 3000, matId: 'polvere', matName: 'Polvere di Sole Nero', matN: 30 };
 export const COMPANIONS = {

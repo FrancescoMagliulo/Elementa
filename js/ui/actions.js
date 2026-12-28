@@ -30,6 +30,8 @@ import { NAME_RE } from './screens/create.js';
 import { applyUpdate, checkForUpdate } from './pwa.js';
 import { hideTooltip } from './tooltip.js';
 import { playBattle } from './battle.js';
+import * as Dg from '../systems/dungeon.js';
+import { dungeonResultHtml, towerResultHtml } from './screens/dungeon.js';
 import { burstAt } from './fx.js';
 import { auraColor } from '../data/appearance.js';
 const render = (opts) => emit('ui:render', opts);
@@ -165,9 +167,33 @@ export async function handleClick(act, el) {
       if (w) { w.classList.remove('swing'); void w.offsetWidth; w.classList.add('swing'); setTimeout(() => w.classList.remove('swing'), 750); }
       burstAt(el, col, 18); break;
     }
+    case 'mtab': ui.mTab = id; hideTooltip(); render({ resetScroll: true }); break;
+    case 'chal': {
+      const z = Number(el.dataset.zone); const bs = state.bossLevel[z] || 1; const cur = Math.max(1, Math.min(ui.challenge[z] || bs, bs));
+      ui.challenge[z] = Math.max(1, Math.min(bs, cur + Number(el.dataset.d))); render(); break;
+    }
+    case 'dg-enter': {
+      const r = mutate((s) => Dg.startDungeon(s, Number(id))); if (r.error) toast(r.error, 'bad'); else toast('Entri nel dungeon…', 'good'); break;
+    }
+    case 'dg-door': {
+      const out = mutate((s) => Dg.stepDungeon(s, Number(el.dataset.i)));
+      if (out.error) { toast(out.error, 'bad'); break; }
+      if (out.fight) { lastFight = out.fight; await playBattle(out.fight); }
+      else if (out.type === 'heal') toast('Ti riposi: vita recuperata.', 'good');
+      else if (out.type === 'treasure') toast(`Tesoro! +${fmtNum(out.reward.gold)} oro${out.item ? ' e un oggetto' : ''}`, 'good');
+      if (out.ended) openModal(dungeonResultHtml(out.ended)); break;
+    }
+    case 'dg-retreat': {
+      const ok = await confirmDialog({ title: 'Ritirarti dal dungeon?', text: `Tieni il ${Math.round(50)}% di oro, esperienza e materiali raccolti e gli oggetti trovati. La chiave è persa.`, confirmLabel: 'Ritirati', danger: true });
+      if (!ok) break; const res = mutate((s) => Dg.retreatDungeon(s)); if (res) openModal(dungeonResultHtml(res)); break;
+    }
+    case 'tower-climb': {
+      const res = mutate((s) => Dg.climbTower(s)); if (res.error) { toast(res.error, 'bad'); break; }
+      lastFight = res.fight; await playBattle(res.fight); openModal(towerResultHtml(res)); break;
+    }
     case 'replay-last': if (lastFight) await playBattle(lastFight); break;
     case 'boss-fight': {
-      const res = mutate((s) => fightBoss(s, Number(el.dataset.zone)));
+      const res = mutate((s) => fightBoss(s, Number(el.dataset.zone), Date.now(), Number(el.dataset.ch) || 1));
       if (res.error) { toast(res.error, 'bad'); break; }
       lastFight = res.fight; await playBattle(res.fight); openModal(bossResultHtml(res)); break;
     }

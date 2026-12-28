@@ -125,3 +125,32 @@
 .mission.mlocked{opacity:.6}
 .comp.pick{align-items:flex-start} .comp.pick .comp-main small{line-height:1.35}
 .comp.pick .btn{flex:none;align-self:center}
+
+/* ---------- v0.8 · Missioni: sezioni, sfide dei boss, dungeon e Torre ---------- */
+.segm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+.segm button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:#0e0a17;color:var(--muted);font:700 13px var(--sans);cursor:pointer}
+.segm button.on{border-color:var(--gold);color:var(--gold2);background:#241a10} .segm .ico{width:16px;height:16px}
+.chal{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 2px;padding:8px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+.chal span{text-align:center;min-width:110px} .chal small{display:block;color:#d7cfe6;font-size:11px;letter-spacing:.08em;text-transform:uppercase} .chal b{font:700 24px var(--serif);color:var(--gold2)} .chal em{font-style:normal;color:var(--muted);font-size:11px}
+.boss-info .power.eq b{color:#e7d38a}
+.mythic-banner{margin:12px 0 6px;padding:10px;border-radius:12px;text-align:center;font:800 17px var(--serif);letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#7a1020,#ff3b4d,#7a1020);background-size:200% 100%;animation:shine 2.6s linear infinite;box-shadow:0 0 28px -6px #ff3b4d}
+.keys-row{display:flex;gap:12px;align-items:center} .keys-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c} .keys-ico .ico{width:22px;height:22px}
+.keys small{display:block}
+.portal{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center} .portal.locked{opacity:.65}
+.portal-img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 6px 10px #000)} .portal-main b{display:block;font:700 15px var(--serif)} .portal-main small{display:block;line-height:1.35}
+.portal .btn .ico{width:14px;height:14px}
+.dg-head{display:flex;gap:14px;align-items:center} .dg-portal{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 12px #000)} .dg-head h3{font:700 19px var(--serif)}
+.dg-unit{display:flex;align-items:center;gap:10px;margin:8px 0} .dg-unit img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold);flex:none} .dg-unit>div{flex:1;min-width:0} .dg-unit b{display:block;margin-bottom:3px} .dg-unit .down{color:var(--bad)}
+.hpbar{position:relative;height:14px;border-radius:7px;background:#0b0810;border:1px solid rgba(255,255,255,.18);overflow:hidden} .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#2f9e5c,#6ae38f);transition:width .4s} .hpbar.mate i{background:linear-gradient(90deg,#b8892f,#f0cf7e)}
+.hpbar b{position:absolute;inset:0;display:grid;place-items:center;font:700 9.5px var(--sans);color:#fff;text-shadow:0 1px 2px #000;margin:0}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:10px} .doors.one{grid-template-columns:1fr}
+.door{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:14px;border:1.5px solid var(--line);background:linear-gradient(180deg,#1b1428,#120d1c);color:var(--text);cursor:pointer;text-align:center;font:inherit}
+.door:active{transform:scale(.98)} .door b{font:700 15px var(--serif)} .door small{color:var(--muted);font-size:11.5px;line-height:1.3}
+.door-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor} .door-ico .ico{width:24px;height:24px}
+.door-fight{color:#c9c2da} .door-elite{color:#ff8a3d;border-color:#7a4a1a} .door-heal{color:var(--good);border-color:#2f6b45} .door-treasure{color:var(--gold2);border-color:#7a5a18} .door-boss{color:#ff5a6b;border-color:#7a2530;background:linear-gradient(180deg,#2a1016,#150810)}
+.door b,.door small{color:var(--text)} .door small{color:var(--muted)}
+.tower-head{background-size:cover;background-position:center;text-align:center;padding:20px 14px;border-color:var(--gold)} .tower-head h3{font:700 22px var(--serif);letter-spacing:.06em}
+.tower-floor{margin:6px 0} .tower-floor small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-size:11px} .tower-floor b{font:700 54px var(--serif);color:var(--gold2);line-height:1;text-shadow:0 0 24px rgba(212,169,79,.5)}
+.tower-info{display:flex;gap:12px;align-items:center;margin-bottom:6px} .tower-info .mob-row{margin:0} .tower-info small{display:block;margin:2px 0 6px} .mob.big{width:92px;height:92px}
+.tries{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;font-size:14px} .tries small{font-size:12px}
+.intro p{margin:0}

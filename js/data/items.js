@@ -19,13 +19,15 @@ export const SLOTS = [
 export const SLOT_MAP = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
 // Gli slot che un eroe può avere (lo scudo solo per le sottoclassi che lo usano)
 export const slotsFor = (hasShieldFlag) => SLOTS.filter((s) => !s.shieldOnly || hasShieldFlag);
+// lv = bonus di LIVELLO che la rarità dà alle statistiche base (non le moltiplica più): una Comune di livello 80 batte una Leggendaria di livello 50.
+// mult resta solo per il valore di vendita e i costi di forgia. La rarità dà soprattutto affissi ed effetti unici.
 export const RARITIES = [
-  { id: 'comune', name: 'Comune', color: '#9aa0a6', mult: 1.0, affixes: 0, weight: 60, unique: false },
-  { id: 'non_comune', name: 'Non comune', color: '#4ade80', mult: 1.15, affixes: 1, weight: 25, unique: false },
-  { id: 'raro', name: 'Raro', color: '#4aa3ff', mult: 1.35, affixes: 2, weight: 10, unique: false },
-  { id: 'epico', name: 'Epico', color: '#b45cff', mult: 1.6, affixes: 3, weight: 4, unique: false },
-  { id: 'leggendario', name: 'Leggendario', color: '#ffb020', mult: 2.0, affixes: 4, weight: 0.9, unique: true },
-  { id: 'mitico', name: 'Mitico', color: '#ff3b4d', mult: 2.5, affixes: 4, weight: 0, unique: true }, // solo boss/stagioni (in futuro)
+  { id: 'comune', name: 'Comune', color: '#9aa0a6', mult: 1.0, lv: 0, affixes: 0, weight: 60, unique: false },
+  { id: 'non_comune', name: 'Non comune', color: '#4ade80', mult: 1.15, lv: 2, affixes: 1, weight: 25, unique: false },
+  { id: 'raro', name: 'Raro', color: '#4aa3ff', mult: 1.35, lv: 5, affixes: 2, weight: 10, unique: false },
+  { id: 'epico', name: 'Epico', color: '#b45cff', mult: 1.6, lv: 8, affixes: 3, weight: 4, unique: false },
+  { id: 'leggendario', name: 'Leggendario', color: '#ffb020', mult: 2.0, lv: 12, affixes: 4, weight: 0.9, unique: true },
+  { id: 'mitico', name: 'Mitico', color: '#ff3b4d', mult: 2.5, lv: 20, affixes: 4, weight: 0, unique: true, uniques: 2 }, // solo dungeon e Torre
 ];
 RARITIES.forEach((r, i) => { r.index = i; });
 export const RARITY_MAP = Object.fromEntries(RARITIES.map((r) => [r.id, r]));
@@ -56,3 +58,7 @@ export function itemNameIndex(item) {
   if (idx < 0 && item.slot === 'arma' && item.name.startsWith('Lama')) idx = 0; // vecchio nome (salvataggi v0.1)
   return idx;
 }
+
+// Livello "di potenza" di un oggetto: livello + bonus di rarità
+export const effLevel = (item) => item.ilvl + RARITY_MAP[item.rarity].lv;
+export const statGrowth = (isPct, eff) => (isPct ? 1 + 0.04 * (eff - 1) : 1 + 0.12 * (eff - 1));

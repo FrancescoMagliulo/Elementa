@@ -4,6 +4,7 @@ import { SAVE_VERSION } from './version.js';
 import { emit } from './events.js';
 import { generateItem } from '../systems/loot.js';
 import { syncArchive } from '../systems/archive.js';
+import { freshDungeon, freshTower } from '../systems/dungeon.js';
 import { hasShield } from '../data/gear.js';
 let state = null; let saveTimer = null;
 export const session = { start: Date.now() };
@@ -26,7 +27,7 @@ export function createCharacter({ name, element, subclass, look, aura = 'element
     v: SAVE_VERSION, createdAt: Date.now(),
     player: { name, element, subclass, look: look || `${element}_m`, aura, title, level: 1, xp: 0, gold: 50, materials: {}, alloc: emptyAlloc(), respecFree: true, freePoints: 0, freeAllocated: 0, statSpent: 0 },
     equipped, bag: [], missions: [], stats: { missionsDone: 0, wins: 0, losses: 0 }, settings: defaultSettings(),
-    forge: { job: null }, bossCd: {}, bossKills: {}, zoneMax: 1, track: freshTrack(), archive: { found: {}, claimed: {} }, mounts: { owned: {}, active: null }, team: { owned: [], gear: {} },
+    forge: { job: null }, bossCd: {}, bossKills: {}, bossLevel: {}, bossBest: {}, zoneMax: 1, track: freshTrack(), archive: { found: {}, claimed: {} }, mounts: { owned: {}, active: null }, team: { owned: [], gear: {} }, dungeon: freshDungeon(), tower: freshTower(),
   };
   syncArchive(state); saveNow(); emit('change');
 }

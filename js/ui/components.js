@@ -1,5 +1,5 @@
 // Componenti HTML riutilizzabili
-import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL, INVENTORY_CAP } from '../data/items.js';
+import { SLOT_MAP, RARITY_MAP, AFFIX_DEFS, STAT_LABEL, INVENTORY_CAP, effLevel } from '../data/items.js';
 import { ELEMENTS } from '../data/elements.js';
 import { SUBCLASSES } from '../data/classes.js';
 import { ZONES } from '../data/missions.js';
@@ -83,7 +83,7 @@ export function itemModalHtml(state, item, where, owner = null) {
   return `<div class="item-head r-${item.rarity} ${glow(item)}">
       <div class="item-ico ${src ? 'is-art' : ''}">${src ? `<img class="art-img" src="${src}" alt="" onerror="this.style.display='none'">` : slotIcon(item.slot)}</div>
       <div><h3 class="item-name">${esc(itemTitle(item))}</h3>
-        <div class="muted">${r.name} · ${slot.name} · Livello oggetto ${item.ilvl}${owner && owner !== 'hero' ? ` · di ${esc(COMPANIONS[owner].name)}` : ''}</div>${elementTag(state, item)}</div></div>
+        <div class="muted">${r.name} · ${slot.name} · Livello oggetto ${item.ilvl}${r.lv ? ` (+${r.lv} di rarità = potenza livello ${effLevel(item)})` : ''}${owner && owner !== 'hero' ? ` · di ${esc(COMPANIONS[owner].name)}` : ''}</div>${elementTag(state, item)}</div></div>
     ${traitBlock(item)}
     <ul class="stat-list">${itemStatLines(state, item)}</ul>${affixLines ? `<ul class="affix-list">${affixLines}</ul>` : ''}${compare}
     <div class="btn-col">${actions}</div>`;

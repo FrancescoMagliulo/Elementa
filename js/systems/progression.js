@@ -1,7 +1,7 @@
 // Livelli, esperienza, slot missione, valore di vendita
 import { RARITY_MAP } from '../data/items.js';
 export const LEVEL_CAP = 100;
-// Curva più lenta (v0.6): all'inizio resta rapida, poi cresce molto. Livello 50 ≈ 74.000 XP, livello 100 ≈ 360.000 XP.
+// Curva più lenta (v0.6): all'inizio resta rapida, poi cresce molto. Livello 50 â‰ˆ 74.000 XP, livello 100 â‰ˆ 360.000 XP.
 export const xpToNext = (level) => Math.round(60 * Math.pow(level, 1.5) * (1 + level / 20));
 export function addXp(player, amount) {
   let gained = 0; player.xp += amount;

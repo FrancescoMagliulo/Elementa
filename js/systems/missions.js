@@ -1,6 +1,6 @@
 // Missioni a timer con scontri PvM: avvio, avanzamento, riscossione (anche offline), ripetizione e boss di zona
 import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE, ORIENT_MAP, RISK } from '../data/missions.js';
-import { BALANCE } from '../data/enemies.js';
+import { BALANCE, challengeMul } from '../data/enemies.js';
 import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
 import { rollLoot, generateItem } from './loot.js';
@@ -137,31 +137,37 @@ export function previewRewards(zone, type, mods, orientId = 'bil', risk = false)
 // ---------- Boss di zona ----------
 export function bossStatus(state, zoneId, now = Date.now()) {
   const cd = (state.bossCd || {})[zoneId] || 0;
-  return { ready: now >= cd, remaining: Math.max(0, cd - now), kills: (state.bossKills || {})[zoneId] || 0 };
+  return { ready: now >= cd, remaining: Math.max(0, cd - now), kills: (state.bossKills || {})[zoneId] || 0, unlocked: (state.bossLevel || {})[zoneId] || 1, best: (state.bossBest || {})[zoneId] || 0 };
 }
-export function fightBoss(state, zoneId, now = Date.now()) {
+export const bossChallengeRewardMul = (n) => 1 + 0.35 * (Math.max(1, n) - 1);
+export function fightBoss(state, zoneId, now = Date.now(), challenge = 1) {
   const zone = ZONE_MAP[zoneId]; const p = state.player;
   if (!zone) return { error: 'Zona non valida' };
   const lock = zoneLockReason(state, zoneId); if (lock) return { error: lock };
   const bs = bossStatus(state, zoneId, now);
   if (!bs.ready) return { error: 'Il boss si sta ancora riprendendo' };
+  challenge = Math.max(1, Math.min(BALANCE.maxChallenge, Math.floor(challenge) || 1)); if (challenge > bs.unlocked) return { error: 'Livello di sfida non ancora sbloccato' };
   const { stats, mods } = computeStats(state); const hero = playerUnit(state, state.settings.posture); const comps = activeCompanions(state, 'boss');
-  const enc = buildBoss(zone, p.level); const f = simulate(hero, enc.units, { log: true, companions: comps, summon: enc.summon });
+  const enc = buildBoss(zone, p.level, challenge); const f = simulate(hero, enc.units, { log: true, companions: comps, summon: enc.summon });
   const ts = state.settings.timeScale || 1; track(state, 'bossFights');
-  const res = { ok: true, win: f.win, zoneId, firstKill: false, xp: 0, gold: 0, mats: 0, materialName: zone.material.name, items: [], sold: { count: 0, gold: 0 },
+  const res = { ok: true, win: f.win, zoneId, challenge, firstClear: false, firstKill: false, xp: 0, gold: 0, mats: 0, materialName: zone.material.name, items: [], sold: { count: 0, gold: 0 },
     levelFrom: p.level, levelTo: p.level, levelUps: 0, companionUsed: f.companionUsed,
-    fight: buildFight(state, 'boss', f.win, f.events, zoneId, `Boss · ${zone.boss}`, enc.units, hero, comps) };
+    fight: buildFight(state, 'boss', f.win, f.events, zoneId, `Boss · ${zone.boss}${challenge > 1 ? ` · Sfida ${challenge}` : ''}`, enc.units, hero, comps) };
   if (f.win) {
-    res.firstKill = !bs.kills; track(state, 'bossKills'); track(state, 'kills'); for (const u of enc.units) discover(state, `b:${u.bk}`);
-    res.xp = Math.round(zone.xp * BALANCE.bossXpMul * (1 + mods.xpPct / 100)); res.gold = Math.round(zone.gold * BALANCE.bossGoldMul * (1 + mods.goldPct / 100));
+    res.firstKill = !bs.kills; res.firstClear = challenge > (state.bossBest[zoneId] || 0); track(state, 'bossKills'); track(state, 'kills'); for (const u of enc.units) discover(state, `b:${u.bk}`);
+    const rm = bossChallengeRewardMul(challenge);
+    res.xp = Math.round(zone.xp * BALANCE.bossXpMul * (1 + mods.xpPct / 100) * rm); res.gold = Math.round(zone.gold * BALANCE.bossGoldMul * (1 + mods.goldPct / 100) * rm);
     res.mats = Math.round(BALANCE.bossMats * randRange(1, 1.4) * (1 + mods.matPct / 100));
     p.gold += res.gold; track(state, 'goldEarned', res.gold); p.materials[zone.material.id] = (p.materials[zone.material.id] || 0) + res.mats;
     res.levelUps = addXp(p, res.xp); res.levelTo = p.level;
     const ctx = lootCtx(state);
-    const loot = [generateItem({ ilvl: zone.maxLv, minRarity: 'epico', rarityId: res.firstKill ? 'leggendario' : null, luck: stats.FOR, ctx }),
-      generateItem({ ilvl: zone.maxLv, minRarity: res.firstKill ? 'epico' : 'raro', luck: stats.FOR, ctx })];
+    const il = Math.min(100, zone.maxLv + 2 * (challenge - 1)); // ogni livello di sfida dà oggetti di livello più alto
+    const loot = [generateItem({ ilvl: il, minRarity: 'epico', rarityId: res.firstClear ? 'leggendario' : null, luck: stats.FOR, ctx }),
+      generateItem({ ilvl: il, minRarity: res.firstClear ? 'epico' : 'raro', luck: stats.FOR, ctx })];
     giveLoot(state, loot, res);
     state.bossKills[zoneId] = bs.kills + 1; state.bossCd[zoneId] = now + (BALANCE.bossCooldownMin * 60000) / ts;
+    if (res.firstClear) state.bossBest[zoneId] = challenge;
+    if (challenge >= bs.unlocked && challenge < BALANCE.maxChallenge) { state.bossLevel[zoneId] = challenge + 1; res.unlockedChallenge = challenge + 1; }
     if (zoneId === (state.zoneMax || 1) && zoneId < MAX_ZONE) { state.zoneMax = zoneId + 1; res.unlockedZone = zoneId + 1; }
   } else state.bossCd[zoneId] = now + (BALANCE.bossLossCooldownMin * 60000) / ts;
   state.stats[f.win ? 'wins' : 'losses'] += 1;

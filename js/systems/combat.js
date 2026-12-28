@@ -5,7 +5,7 @@
 import { ELEMENTS } from '../data/elements.js';
 import { abilitiesFor } from '../data/classes.js';
 import { weaponTrait, shieldTrait, WEAPON_KIND, heroTier } from '../data/gear.js';
-import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage } from '../data/enemies.js';
+import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage, challengeMul, bossDef } from '../data/enemies.js';
 import { RISK } from '../data/missions.js';
 import { itemImage, mountImage } from '../data/art.js';
 import { lookOf, auraColor } from '../data/appearance.js';
@@ -36,20 +36,21 @@ export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
     maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1), def: (B.defBase + B.defLvl * lvl * g) * r.def,
     vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key), bk: `${zoneId}_${def.key}` };
 }
-export function buildEncounter(zone, typeId, playerLevel, risk = false) {
-  const enc = risk ? { ...ENCOUNTERS[typeId], lvOff: ENCOUNTERS[typeId].lvOff + RISK.lvOff, power: ENCOUNTERS[typeId].power * RISK.power } : ENCOUNTERS[typeId];
-  const lvl = Math.max(1, clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
+export function buildEncounter(zone, typeId, playerLevel, risk = false, opts = {}) {
+  const base = risk ? { ...ENCOUNTERS[typeId], lvOff: ENCOUNTERS[typeId].lvOff + RISK.lvOff, power: ENCOUNTERS[typeId].power * RISK.power } : ENCOUNTERS[typeId];
+  const enc = opts.powerMul ? { ...base, power: base.power * opts.powerMul } : base;
+  const lvl = Math.max(1, opts.level != null ? opts.level : clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
   const mobs = ZONE_ENEMIES[zone.id].mobs; const list = [];
   for (let i = 0; i < enc.mobs; i++) list.push({ def: pick(mobs), kind: 'mob' });
   for (let i = 0; i < enc.elites; i++) list.splice(1, 0, { def: pick(mobs), kind: 'elite' });
   return { level: lvl, units: list.map((x, i) => enemyUnit(x.def, lvl, enc.power, x.kind, i, zone.id)) };
 }
-export function buildBoss(zone, playerLevel) {
+export function buildBoss(zone, playerLevel, challenge = 1) {
   const lvl = clamp(playerLevel, zone.minLv, zone.maxLv) + BALANCE.bossLvOff;
-  const data = ZONE_ENEMIES[zone.id]; const boss = data.boss; const sm = boss.mech && boss.mech.summon;
+  const data = ZONE_ENEMIES[zone.id]; const boss = bossDef(zone.id, challenge); const sm = boss.mech && boss.mech.summon;
   const mobDef = sm ? data.mobs.find((x) => x.key === sm.mob) || data.mobs[0] : null;
-  return { level: lvl, units: [enemyUnit(boss, lvl, BALANCE.bossPower * (BALANCE.bossZoneScale[zone.id - 1] || 1), 'boss', 0, zone.id)],
-    summon: mobDef ? (n) => enemyUnit(mobDef, lvl, BALANCE.summonPower, 'mob', 10 + n, zone.id) : null };
+  return { level: lvl, units: [enemyUnit(boss, lvl, BALANCE.bossPower * (BALANCE.bossZoneScale[zone.id - 1] || 1) * challengeMul(challenge), 'boss', 0, zone.id)],
+    summon: mobDef ? (n) => enemyUnit(mobDef, lvl, BALANCE.summonPower * challengeMul(challenge), 'mob', 10 + n, zone.id) : null };
 }
 export const unitMeta = (u) => ({ id: u.id, name: u.name, element: u.element, img: u.img || null, maxHp: u.maxHp, lvl: u.lvl, kind: u.kind || 'hero', bk: u.bk || null });
 export function heroMeta(state, hero) {
@@ -61,9 +62,11 @@ export function heroMeta(state, hero) {
 export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true,
   weapon: u.weaponItem ? { img: itemImage(u.weaponItem), rarity: u.weaponItem.rarity, kind: WEAPON_KIND[u.sub] || 'slash' } : { kind: WEAPON_KIND[u.sub] || 'slash' } });
 
-export function simulate(player, enemies, { log = false, maxActions = 300, companions = [], summon = null } = {}) {
+export function simulate(player, enemies, { log = false, maxActions = 300, companions = [], summon = null, heroHp = 1, compHp = null } = {}) {
   const mk = (u) => ({ ...u, hp: u.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: {}, st: {}, acts: 0, wt: u.wt || {}, sht: u.sht || {} });
-  const P = mk(player); const Q = companions.map(mk); let H = P; let companionUsed = false;
+  const P = mk(player); const Q = companions.map(mk); const allC = [...Q]; let H = P; let companionUsed = false;
+  if (heroHp < 1) P.hp = Math.max(1, Math.round(P.maxHp * heroHp));
+  if (compHp) Q.forEach((c, i) => { if (compHp[i] != null && compHp[i] < 1) c.hp = Math.max(1, Math.round(c.maxHp * compHp[i])); });
   const E = enemies.map((e) => ({ ...e, hp: e.maxHp, shield: 0, gauge: 0, st: {}, acts: 0 }));
   const units = [P, ...E]; const ev = []; let summonN = 0;
   const snap = () => { const hp = {}; const sh = {}; for (const u of units) { hp[u.id] = u.hp; sh[u.id] = Math.round(u.shield || 0); } return { hp, sh, cur: H.id }; };
@@ -186,10 +189,10 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
   if (H.hp <= 0) win = false; else if (!alive().length) win = true;
   else win = H.hp / H.maxHp >= E.reduce((s, e) => s + e.hp, 0) / E.reduce((s, e) => s + e.maxHp, 0);
   push({ k: 'end', win });
-  return { win, events: ev, actions, hpLeft: H.hp / H.maxHp, companionUsed };
+  return { win, events: ev, actions, hpLeft: H.hp / H.maxHp, companionUsed, heroFrac: P.hp / P.maxHp, heroFell: P.hp <= 0, compFrac: allC.map((c) => Math.max(0, c.hp / c.maxHp)) };
 }
-export function estimateWin(state, zone, typeId, posture, n = 20, risk = false) {
+export function estimateWin(state, zone, typeId, posture, n = 20, risk = false, challenge = 1) {
   const hero = playerUnit(state, posture); const comps = activeCompanions(state, typeId); let w = 0;
-  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level, risk); if (simulate(hero, enc.units, { companions: comps, summon: enc.summon }).win) w++; }
+  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level, challenge) : buildEncounter(zone, typeId, state.player.level, risk); if (simulate(hero, enc.units, { companions: comps, summon: enc.summon }).win) w++; }
   return Math.round((w / n) * 100);
 }
