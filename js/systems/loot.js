@@ -7,6 +7,7 @@ import { UNIQUE_SLOTS, OPEN_LEVEL, OTHER_SUB_CHANCE, SHIELD_SUBS, hasShield, tie
 import { ITEM_DROP_CHANCE } from '../data/missions.js';
 import { rand, randInt, randRange, chance, pick, pickWeighted, sample, uid } from '../core/rng.js';
 import { round1 } from '../core/format.js';
+import { SOCKETS_BY_RARITY } from '../data/mine.js';
 function rarityWeights(luck) {
   const shift = Math.min(15, Math.max(0, luck / 10));
   const highTotal = RARITIES.filter((r) => r.id !== 'comune' && r.weight > 0).reduce((s, r) => s + r.weight, 0);
@@ -59,7 +60,7 @@ export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, 
   let name;
   if (sub) name = gearName(sub, slot.id, tier);
   else { const baseName = pick(slot.names); const epithet = rarity.index >= 3 ? pick(EPITHETS_EPIC) : pick(EPITHETS); name = rarity.id === 'comune' ? baseName : `${baseName} ${epithet}`; }
-  const it = { id: uid(), slot: slot.id, name, rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true, v: 2 };
+  const it = { id: uid(), slot: slot.id, name, rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true, v: 2, sockets: SOCKETS_BY_RARITY[rarity.id] || 0, gems: [] };
   if (sub) { it.sub = sub; it.tier = tier; }
   return it;
 }

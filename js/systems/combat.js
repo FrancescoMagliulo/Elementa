@@ -7,6 +7,8 @@ import { abilitiesFor } from '../data/classes.js';
 import { weaponTrait, shieldTrait, WEAPON_KIND, heroTier } from '../data/gear.js';
 import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage, challengeMul, bossDef } from '../data/enemies.js';
 import { RISK } from '../data/missions.js';
+import { ringMul } from './prestige.js';
+let RING = 1; // difficoltà del giro di Rinascita corrente (impostata da playerUnit a ogni scontro)
 import { itemImage, mountImage } from '../data/art.js';
 import { lookOf, auraColor } from '../data/appearance.js';
 import { computeStats } from './stats.js';
@@ -22,6 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const elementMul = (att, def) => (ELEMENTS[att].beats === def ? 1.25 : ELEMENTS[def].beats === att ? 0.8 : 1);
 
 export function playerUnit(state, posture = 'bil') {
+  RING = ringMul(state);
   const { stats, mods } = computeStats(state); const p = state.player; const po = POSTURES[posture] || POSTURES.bil;
   const w = state.equipped.arma; const sh = state.equipped.scudo;
   const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass).combat : {};
@@ -31,9 +34,9 @@ export function playerUnit(state, posture = 'bil') {
 }
 export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
   const r = ENEMY_ROLES[def.role]; const B = BALANCE; const elite = kind === 'elite'; const g = (1 + lvl * B.grow) * (B.zoneMul[zoneId - 1] || 1);
-  const hp = Math.round((B.hpBase + B.hpLvl * lvl * g) * r.hp * power * (elite ? B.eliteHp : 1));
+  const hp = Math.round((B.hpBase + B.hpLvl * lvl * g) * r.hp * power * (elite ? B.eliteHp : 1) * RING);
   return { id: `e${idx}`, side: 'e', name: def.name, element: def.element, lvl, kind, boss: kind === 'boss', mech: def.mech || null, role: def.role,
-    maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1), def: (B.defBase + B.defLvl * lvl * g) * r.def,
+    maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1) * RING, def: (B.defBase + B.defLvl * lvl * g) * r.def,
     vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key), bk: `${zoneId}_${def.key}` };
 }
 export function buildEncounter(zone, typeId, playerLevel, risk = false, opts = {}) {

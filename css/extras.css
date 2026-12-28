@@ -154,3 +154,31 @@
 .tower-info{display:flex;gap:12px;align-items:center;margin-bottom:6px} .tower-info .mob-row{margin:0} .tower-info small{display:block;margin:2px 0 6px} .mob.big{width:92px;height:92px}
 .tries{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;font-size:14px} .tries small{font-size:12px}
 .intro p{margin:0}
+
+/* ---------- v0.9 · Miniera, pietre, incavi, Rinascita ---------- */
+.segm.two{grid-template-columns:1fr 1fr}
+.sockets{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 10px}
+.sock{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:2px dashed var(--line);background:#0e0a17;color:var(--muted);cursor:pointer;font:700 20px var(--sans)}
+.sock.full{border:2px solid var(--gold);background:radial-gradient(circle,#1c150c,#0e0a17);box-shadow:0 0 14px -4px var(--gold)}
+.sock i{position:absolute;right:-3px;bottom:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--gold);color:#1a1205;font:700 10.5px/17px var(--sans);font-style:normal;text-align:center}
+.sock-add{margin-left:auto}
+.gem{display:block;flex:none}
+.stone-row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:#0f0b18;color:var(--text);text-align:left;font:inherit}
+button.stone-row{cursor:pointer} .stone-row.on{border-color:var(--gold)}
+.stone-main{flex:1;min-width:0} .stone-main b{display:block;font-size:14px} .stone-main b em{font-style:normal;color:var(--gold2)} .stone-main small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:2px} .stone-main small b{display:inline;color:var(--gold2)}
+.stone-btns{display:flex;flex-direction:column;gap:6px;flex:none} .stone-n{font:700 15px var(--serif);color:var(--gold2);flex:none}
+.stonechip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border-radius:999px;border:1px solid var(--line);background:#0e0a17;font-size:12px;cursor:help} .stonechip em{font-style:normal;color:var(--muted)}
+.gem-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px}
+.mine-head{border-color:#6a4b1a;background:linear-gradient(180deg,rgba(60,40,12,.55),var(--panel))}
+.mine-title{display:flex;align-items:center;gap:12px;margin-bottom:10px} .mine-title h3{font:700 18px var(--serif)} .mine-title small{display:block}
+.mine-ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c;flex:none} .mine-ico .ico{width:26px;height:26px}
+.mine-lock .ico{color:var(--gold)}
+.rb-head .rb-stars{display:flex;align-items:center;gap:14px} .rb-star{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold2);color:var(--gold2);background:radial-gradient(circle,#2c200d,#120d08);box-shadow:0 0 26px -6px var(--gold);animation:bob 3s ease-in-out infinite} .rb-star .ico{width:30px;height:30px}
+.rb-stars b{display:block;font:700 34px var(--serif);color:var(--gold2);line-height:1} .rb-stars small{color:var(--muted)}
+.rb-meta{display:flex;gap:18px;margin-top:10px;font-size:13px;color:var(--muted)} .rb-meta b{color:var(--text)}
+.rb-keep{display:grid;gap:8px;margin:10px 0} .rb-keep>div{padding:9px 11px;border-radius:10px;background:#0e0a17;border:1px solid var(--line)} .rb-keep>div>b{display:block;margin-bottom:2px} .rb-keep small{color:var(--muted);font-size:12.5px;line-height:1.4}
+.rb-gain{margin:10px 0;padding:10px;border-radius:12px;text-align:center;border:1px solid var(--gold);background:linear-gradient(180deg,#2c200d,#1c150c)} .rb-gain b{display:block;font:700 26px var(--serif);color:var(--gold2)} .rb-gain small{color:#d7cfe6}
+.tnode{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #231b34} .tnode:last-child{border:0}
+.t-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c;flex:none} .t-ico .ico{width:22px;height:22px}
+.t-main{flex:1;min-width:0} .t-main b{display:block;font-size:14px} .t-main b em{font-style:normal;color:var(--gold2);font-size:12px} .t-main small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin:1px 0} .t-main .t-now{color:#d7cfe6} .t-main .bar{height:6px;margin-top:5px}
+.rb-grid{max-height:44vh;overflow-y:auto;margin:10px 0}

@@ -5,7 +5,8 @@ import { ELEMENTS } from '../data/elements.js';
 import { SLOTS, PCT_STAT_KEYS } from '../data/items.js';
 import { STAT_KEYS } from '../data/stats.js';
 import { weaponTrait, shieldTrait, hasShield } from '../data/gear.js';
-import { emptyMods, addMods, statsCore, computePower, isAttuned, ATTUNEMENT_BONUS, PLUS_BONUS } from './stats.js';
+import { emptyMods, addMods, statsCore, computePower, isAttuned, ATTUNEMENT_BONUS, PLUS_BONUS, levelFactor } from './stats.js';
+import { gemMods } from '../data/mine.js';
 import { generateItem } from './loot.js';
 import { trackMax } from './track.js';
 export { compSlots };
@@ -25,7 +26,8 @@ export function companionCalc(state, sub, gear = gearOf(state, sub), heroLevel =
   for (const item of Object.values(gear)) {
     if (!item) continue;
     for (const a of item.affixes) { if (a.key === 'elemDmg') mods.elemDmg[a.element] += a.value; else mods[a.key] = (mods[a.key] || 0) + a.value; }
-    const mul = (isAttuned(item, element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0));
+    addMods(mods, gemMods(item, levelFactor(item, level)));
+    const mul = (isAttuned(item, element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0)) * levelFactor(item, level);
     for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * mul;
   }
   if (gear.arma && gear.arma.sub === sub) addMods(mods, weaponTrait(sub).mods);

@@ -40,6 +40,8 @@ const PATHS = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3M12 13v4M8 20h8M10 17h4"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  rebirth: '<path d="M12 3l2.2 5 5.3.6-4 3.6 1.2 5.3L12 14.8 7.3 17.5l1.2-5.3-4-3.6 5.3-.6z"/><path d="M12 21v-3"/>',
+  pick: '<path d="M14 4l6 6-3 1-8 8-3 1 1-3 8-8z"/><path d="M4 20l4-4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
@@ -47,3 +49,19 @@ export const icon = (name, cls = '') => svg(PATHS[name] || '', cls);
 export const slotIcon = (id) => icon(id);
 export const elementIcon = (id) => icon(id);
 export const statIcon = (stat) => icon(stat);
+
+// Gemme disegnate in codice: forma diversa per ogni pietra, sfumatura del suo colore, faccette e riflesso. grade (1-8) = intensità del bagliore.
+const SHAPES = {
+  round: '12,2 19,5 22,12 19,19 12,22 5,19 2,12 5,5', square: '5,5 19,5 19,19 5,19', drop: '12,2 20,13 17,20 7,20 4,13', hex: '7,3 17,3 22,12 17,21 7,21 2,12',
+  oval: '12,2 18,6 20,12 18,18 12,22 6,18 4,12 6,6', cab: '4,15 5,8 9,4 15,4 19,8 20,15 16,20 8,20', pear: '12,2 17,8 19,15 15,21 9,21 5,15 7,8', oct: '8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8',
+};
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+let gemUid = 0;
+export function gemIcon(stone, grade = 1, size = 28) {
+  const id = `g${gemUid++}`; const pts = SHAPES[stone.shape] || SHAPES.round; const glow = 2 + grade * 1.6;
+  return `<svg class="gem" width="${size}" height="${size}" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 ${glow}px ${stone.color})" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(stone.color, 1.55)}"/><stop offset=".5" stop-color="${stone.color}"/><stop offset="1" stop-color="${shade(stone.color, 0.45)}"/></linearGradient></defs>
+    <polygon points="${pts}" fill="url(#${id})" stroke="${shade(stone.color, 0.35)}" stroke-width="1"/>
+    <polygon points="12,5 18,10 12,12 6,10" fill="#fff" opacity=".28"/><path d="M12 12 L12 21 M12 12 L5 18 M12 12 L19 18" stroke="#fff" stroke-opacity=".16" stroke-width=".8" fill="none"/>
+    <circle cx="8.5" cy="7.5" r="1.4" fill="#fff" opacity=".75"/></svg>`;
+}

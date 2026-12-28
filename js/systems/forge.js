@@ -5,6 +5,7 @@ import { hasShield } from '../data/gear.js';
 import { collectMods, computeStats } from './stats.js';
 import { generateItem, makeAffix, affixTier } from './loot.js';
 import { onItemAcquired } from './acquire.js';
+import { releaseGems } from './mine.js';
 import { track, trackMax } from './track.js';
 import { randInt, randRange, pick, sample, chance } from '../core/rng.js';
 import { round1 } from '../core/format.js';
@@ -83,6 +84,7 @@ export function fuse(state, ids) {
   const target = out.affixes.length - uniq.length;
   out.affixes = [...inherited, ...rest].slice(0, Math.max(target, inherited.length)).concat(uniq);
   for (const el of hy) out.affixes.push({ key: 'elemDmg', element: el, value: round1(randRange(4, 8) * affixTier(ilvl)), hybrid: true });
+  for (const it of items) releaseGems(state, it);
   state.bag = state.bag.filter((i) => !ids.includes(i.id)); state.bag.push(out);
   track(state, 'fused'); track(state, 'craftOps'); onItemAcquired(state, out);
   return { ok: true, item: out };
@@ -94,7 +96,7 @@ export function dismantle(state, ids) {
   const gained = {}; let count = 0;
   for (const id of ids) {
     const i = state.bag.findIndex((x) => x.id === id); if (i < 0 || state.bag[i].locked) continue;
-    const y = dismantleYield(state.bag[i]); gained[y.mat.id] = (gained[y.mat.id] || 0) + y.n; state.bag.splice(i, 1); count += 1;
+    const y = dismantleYield(state.bag[i]); gained[y.mat.id] = (gained[y.mat.id] || 0) + y.n; releaseGems(state, state.bag[i]); state.bag.splice(i, 1); count += 1;
   }
   for (const [k, v] of Object.entries(gained)) state.player.materials[k] = (state.player.materials[k] || 0) + v;
   if (count) { track(state, 'dismantled', count); track(state, 'craftOps'); }

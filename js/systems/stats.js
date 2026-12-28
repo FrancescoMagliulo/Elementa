@@ -7,12 +7,17 @@ import { weaponTrait, shieldTrait } from '../data/gear.js';
 import { MAX_TIME_REDUCTION, BASE_OFFLINE_CAP_H } from '../data/missions.js';
 import { mountMods } from './mounts.js';
 import { archiveMods } from './archive.js';
+import { gemMods } from '../data/mine.js';
+import { starMods } from './prestige.js';
 export const ATTUNEMENT_BONUS = 0.10; // oggetti dell'elemento del personaggio: +10% stat
 export const PLUS_BONUS = 0.08;       // ogni livello di potenziamento (+1...+10): +8% alle statistiche base dell'oggetto
 export const emptyMods = () => ({ pctVIT: 0, pctATK: 0, pctDEF: 0, pctVEL: 0, flatCRT: 0, flatCRD: 0, flatSCH: 0, flatFOR: 0,
   timeRed: 0, goldPct: 0, xpPct: 0, matPct: 0, offlinePct: 0, offlineCapBonusH: 0, extraRolls: 0, extraRollChance: 0,
   dmgRed: 0, healPct: 0, aoePct: 0, slowChance: 0, craftRed: 0, elemDmg: { aria: 0, terra: 0, acqua: 0 } });
 export const addMods = (t, src) => { for (const [k, v] of Object.entries(src || {})) t[k] = (t[k] || 0) + v; };
+// v0.9: un oggetto molto più alto del tuo livello (oltre +12) funziona solo in parte: serve a bilanciare la Rinascita e i premi dei livelli di sfida alti.
+export const LEVEL_SLACK = 12;
+export const levelFactor = (item, level) => (item && item.ilvl > level + LEVEL_SLACK ? Math.pow(Math.max(0.05, (level + LEVEL_SLACK) / item.ilvl), 1.5) : 1);
 export function collectMods(state, equipped = state.equipped) {
   const p = state.player; const mods = emptyMods(); const el = ELEMENTS[p.element];
   addMods(mods, el.mods);
@@ -23,10 +28,11 @@ export function collectMods(state, equipped = state.equipped) {
     for (const a of item.affixes) {
       if (a.key === 'elemDmg') mods.elemDmg[a.element] += a.value; else mods[a.key] = (mods[a.key] || 0) + a.value;
     }
+    addMods(mods, gemMods(item, levelFactor(item, p.level)));
   }
   const w = equipped.arma; if (w && w.sub === p.subclass) addMods(mods, weaponTrait(p.subclass).mods);
   const sh = equipped.scudo; if (sh && sh.sub === p.subclass && shieldTrait(p.subclass)) addMods(mods, shieldTrait(p.subclass).mods);
-  addMods(mods, mountMods(state)); addMods(mods, archiveMods(state));
+  addMods(mods, mountMods(state)); addMods(mods, archiveMods(state)); addMods(mods, starMods(state));
   mods.timeRed = Math.min(MAX_TIME_REDUCTION, mods.timeRed);
   return mods;
 }
@@ -52,7 +58,7 @@ export function computeStats(state, equipped = state.equipped, alloc = null) {
   const flat = { VIT: 0, ATK: 0, DEF: 0, VEL: 0, CRT: 0, CRD: 0, SCH: 0, FOR: 0 };
   for (const item of Object.values(equipped)) {
     if (!item) continue;
-    const mul = (isAttuned(item, p.element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0));
+    const mul = (isAttuned(item, p.element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0)) * levelFactor(item, p.level);
     for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * mul;
   }
   const stats = statsCore({ level: p.level, mods, flat, pts: alloc || p.alloc || {} });

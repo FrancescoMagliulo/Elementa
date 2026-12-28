@@ -16,7 +16,7 @@ let CH = null;
 export function chapters() {
   if (CH) return CH;
   const gearEntries = (slot, subs) => subs.flatMap((s) => STAGE_STARTS.map((tr, i) => ({ key: `${slot}:${s}:${i + 1}`, name: gearName(s, slot, tr), sub: `${SUBCLASSES[s].name} · ${TIER_NAMES[i]}`, img: gImg(s, slot, tr) })));
-  const acc = ['elmo', 'guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].flatMap((slot) => SLOTS.find((x) => x.id === slot).names.map((n, i) => ({ key: `${slot}:${i}`, name: n, sub: SLOTS.find((x) => x.id === slot).name, img: `assets/items/${slot}_${i + 1}.webp` })));
+  const acc = ['guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].flatMap((slot) => SLOTS.find((x) => x.id === slot).names.map((n, i) => ({ key: `${slot}:${i}`, name: n, sub: SLOTS.find((x) => x.id === slot).name, img: `assets/items/${slot}_${i + 1}.webp` })));
   const beasts = Object.entries(ZONE_ENEMIES).flatMap(([z, d]) => [...d.mobs, d.boss].map((e) => ({ key: `b:${z}_${e.key}`, name: e.name, sub: e.key === 'b' ? 'Boss di zona' : `Zona ${z}`, img: enemyImage(z, e.key) })));
   const allies = [
     ...Object.entries(MOUNTS).flatMap(([el, m]) => m.stages.map((n, i) => ({ key: `mount:${el}:${i + 1}`, name: n, sub: 'Cavalcatura', img: mountImage(el, i + 1) }))),
@@ -25,6 +25,7 @@ export function chapters() {
   const looks = LOOKS.map((l) => ({ key: `look:${l.id}`, name: l.label, sub: l.gender, img: `assets/characters/${l.id}_face.webp`, face: true }));
   CH = [
     { id: 'armi', name: 'Armi', icon: 'arma', entries: gearEntries('arma', SUB_IDS), per: { pctATK: 0.3 }, perText: '+0,3% Attacco' },
+    { id: 'elmi', name: 'Elmi', icon: 'elmo', entries: gearEntries('elmo', SUB_IDS), per: { pctVIT: 0.2, pctDEF: 0.2 }, perText: '+0,2% Vita e Difesa' },
     { id: 'armature', name: 'Armature', icon: 'armatura', entries: gearEntries('armatura', SUB_IDS), per: { pctVIT: 0.3 }, perText: '+0,3% Vita' },
     { id: 'scudi', name: 'Scudi', icon: 'scudo', entries: gearEntries('scudo', SHIELD_SUBS), per: { dmgRed: 0.2 }, perText: '-0,2% danni subiti' },
     { id: 'accessori', name: 'Accessori', icon: 'anello', entries: acc, per: { goldPct: 0.5 }, perText: '+0,5% oro' },
@@ -40,7 +41,7 @@ export const overallText = (m) => Object.entries(m).map(([k, v]) => `${{ pctATK:
 export const discover = (state, key) => { if (key && !state.archive.found[key]) { state.archive.found[key] = 1; return true; } return false; };
 export function designKey(item) {
   if (item.sub && item.tier) return `${item.slot}:${item.sub}:${artStage(item.tier)}`;
-  if (['elmo', 'guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].includes(item.slot)) { const i = itemNameIndex(item); return i >= 0 ? `${item.slot}:${i}` : null; }
+  if (['guanti', 'stivali', 'amuleto', 'anello', 'reliquia'].includes(item.slot)) { const i = itemNameIndex(item); return i >= 0 ? `${item.slot}:${i}` : null; }
   return null;
 }
 export const discoverItem = (state, item) => discover(state, designKey(item));

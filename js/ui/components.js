@@ -11,7 +11,10 @@ import { computeStats, powerWith, isAttuned, PLUS_BONUS } from '../systems/stats
 import { canEquip, canEquipOn, eligibleOwners } from '../systems/loot.js';
 import { COMPANIONS } from '../data/companions.js';
 import { gearOf, companionPowerWith, companionCalc } from '../systems/companions.js';
-import { icon, slotIcon, elementIcon } from './icons.js';
+import { icon, slotIcon, elementIcon, gemIcon } from './icons.js';
+import { STONE_MAP, GRADE_NAMES, SOCKETS_MAX, socketMax, removeCost } from '../data/mine.js';
+import { stockList, addSocketInfo, mineUnlocked } from '../systems/mine.js';
+import { levelFactor, LEVEL_SLACK } from '../systems/stats.js';
 import { itemImage, materialImage } from './itemart.js';
 import { esc } from './dom.js';
 export function findItem(state, id) {
@@ -62,6 +65,39 @@ export function traitBlock(item) {
   const t = item.slot === 'arma' ? weaponTrait(item.sub) : item.slot === 'scudo' ? shieldTrait(item.sub) : null;
   return `<div class="sub-tag"><b>${esc(SUBCLASSES[item.sub].name)}</b> · ${STAGE_NAMES[artStage(item.tier || 1) - 1]} · Qualità ${item.tier || 1}/20${t ? `<span class="trait"><b>${esc(t.name)}:</b> ${esc(t.text)}</span>` : ''}</div>`;
 }
+// Nota se l'oggetto è troppo alto per il livello di chi lo usa (funziona solo in parte)
+export function levelNote(state, item, owner) {
+  const lv = owner && owner !== 'hero' ? Math.max(1, state.player.level - 2) : state.player.level; const f = levelFactor(item, lv);
+  if (f >= 0.999) return '';
+  return `<div class="compare warn-box">Oggetto di livello ${item.ilvl}: troppo alto per il livello ${lv}. Per ora funziona al <b>${Math.round(f * 100)}%</b> (pieno da livello ${item.ilvl - LEVEL_SLACK}).</div>`;
+}
+// Incavi e pietre: si toccano per incastonare, togliere o forare un nuovo incavo
+export function socketBlock(state, item) {
+  const n = socketMax(item); const gems = item.gems || []; const add = addSocketInfo(state, item);
+  if (!n && add.reason === 'Incavi al massimo (3)') return '';
+  const slots = Array.from({ length: n }, (_, i) => { const g = gems[i]; const st = g && STONE_MAP[g.t];
+    return `<button type="button" class="sock ${g ? 'full' : ''}" data-act="socket" data-id="${item.id}" data-i="${i}" data-tip-title="${g ? `${st.name} · ${GRADE_NAMES[g.g - 1]} (${g.g})` : 'Incavo libero'}" data-tip="${g ? `${st.text(g.g)}\nTocca per toglierla (costa oro).` : 'Tocca per incastonare una pietra.'}">${g ? `${gemIcon(st, g.g, 26)}<i>${g.g}</i>` : '<span>+</span>'}</button>`; }).join('');
+  const mineLocked = !mineUnlocked(state);
+  return `<h4 class="sub">Incavi · ${gems.filter(Boolean).length}/${n}</h4><div class="sockets">${slots || '<small class="muted">Nessun incavo.</small>'}
+    ${item.sockets < SOCKETS_MAX ? `<button type="button" class="btn btn-ghost btn-sm sock-add" data-act="socket-add" data-id="${item.id}">${icon('gem')} Fora un incavo · ${fmtNum(add.gold)} oro</button>` : ''}</div>
+    ${mineLocked ? '<p class="hint">Le pietre si estraggono nella Miniera, dal livello 40.</p>' : ''}`;
+}
+// Scelta della pietra da incastonare in un incavo libero (o rimozione di quella presente)
+export function socketPickerHtml(state, item, idx) {
+  const g = (item.gems || [])[idx]; const st = g && STONE_MAP[g.t];
+  if (g) return `<h3>Incavo ${idx + 1} · ${esc(item.name)}</h3>
+    <div class="stone-row on">${gemIcon(st, g.g, 36)}<div class="stone-main"><b>${esc(st.name)} · ${GRADE_NAMES[g.g - 1]} (${g.g})</b><small>${esc(st.text(g.g))}</small></div></div>
+    <p class="muted small">Per mettere un’altra pietra devi prima togliere questa: tornerà nel tuo magazzino. Costo: ${fmtNum(removeCost(g.g))} oro.</p>
+    <button type="button" class="btn btn-primary btn-block" data-act="socket-remove" data-id="${item.id}" data-i="${idx}" ${state.player.gold >= removeCost(g.g) ? '' : 'disabled'}>Togli la pietra · ${fmtNum(removeCost(g.g))} oro</button>
+    <button type="button" class="btn btn-ghost btn-block" data-act="item" data-id="${item.id}">Indietro</button>`;
+  const list = stockList(state);
+  return `<h3>Incastona una pietra</h3><p class="muted small">${esc(item.name)} · incavo ${idx + 1}</p>
+    ${list.length ? list.map((s) => { const sp = STONE_MAP[s.id]; return `<button type="button" class="stone-row" data-act="socket-put" data-id="${item.id}" data-i="${idx}" data-t="${s.id}" data-g="${s.g}">${gemIcon(sp, s.g, 34)}
+      <div class="stone-main"><b>${esc(sp.name)} · ${GRADE_NAMES[s.g - 1]} (${s.g})</b><small>${esc(sp.text(s.g))}</small></div><span class="stone-n">×${s.n}</span></button>`; }).join('')
+      : '<div class="empty"><p>Non hai pietre. Estraile nella <b>Miniera</b> (scheda Forgia, dal livello 40).</p></div>'}
+    <button type="button" class="btn btn-ghost btn-block" data-act="item" data-id="${item.id}">Indietro</button>`;
+}
+export const stoneChip = (stone, grade, n) => `<span class="stonechip" data-tip-title="${esc(stone.name)} · ${GRADE_NAMES[grade - 1]}" data-tip="${esc(stone.text(grade))}">${gemIcon(stone, grade, 22)}<b>${grade}</b>${n != null ? `<em>×${n}</em>` : ''}</span>`;
 export function itemModalHtml(state, item, where, owner = null) {
   const r = RARITY_MAP[item.rarity]; const slot = SLOT_MAP[item.slot]; const src = itemImage(item);
   const affixLines = item.affixes.map((a) => `<li class="${a.unique ? 'unique' : ''}">${a.unique ? `<em>${esc(a.name)}</em> ` : ''}${esc(affixText(a))}</li>`).join('');
@@ -84,8 +120,8 @@ export function itemModalHtml(state, item, where, owner = null) {
       <div class="item-ico ${src ? 'is-art' : ''}">${src ? `<img class="art-img" src="${src}" alt="" onerror="this.style.display='none'">` : slotIcon(item.slot)}</div>
       <div><h3 class="item-name">${esc(itemTitle(item))}</h3>
         <div class="muted">${r.name} · ${slot.name} · Livello oggetto ${item.ilvl}${r.lv ? ` (+${r.lv} di rarità = potenza livello ${effLevel(item)})` : ''}${owner && owner !== 'hero' ? ` · di ${esc(COMPANIONS[owner].name)}` : ''}</div>${elementTag(state, item)}</div></div>
-    ${traitBlock(item)}
-    <ul class="stat-list">${itemStatLines(state, item)}</ul>${affixLines ? `<ul class="affix-list">${affixLines}</ul>` : ''}${compare}
+    ${traitBlock(item)}${levelNote(state, item, owner)}
+    <ul class="stat-list">${itemStatLines(state, item)}</ul>${affixLines ? `<ul class="affix-list">${affixLines}</ul>` : ''}${socketBlock(state, item)}${compare}
     <div class="btn-col">${actions}</div>`;
 }
 // Slot dell'eroe (owner 'hero') o di un compagno: mostra l'oggetto indossato e quelli dello zaino che può usare

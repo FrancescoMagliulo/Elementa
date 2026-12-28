@@ -31,6 +31,12 @@ import { applyUpdate, checkForUpdate } from './pwa.js';
 import { hideTooltip } from './tooltip.js';
 import { playBattle } from './battle.js';
 import * as Dg from '../systems/dungeon.js';
+import * as Mn from '../systems/mine.js';
+import * as Pr from '../systems/prestige.js';
+import { STONE_MAP, GRADE_NAMES } from '../data/mine.js';
+import { KEEP_PICK } from '../data/prestige.js';
+import { socketPickerHtml } from './components.js';
+import { rebirthModalHtml } from './screens/rebirth.js';
 import { dungeonResultHtml, towerResultHtml } from './screens/dungeon.js';
 import { burstAt } from './fx.js';
 import { auraColor } from '../data/appearance.js';
@@ -136,7 +142,7 @@ export async function handleClick(act, el) {
           text: `${f.item.name} (${RARITY_MAP[f.item.rarity].name}${f.item.plus ? `, +${f.item.plus}` : ''}) verrà venduto per ${fmtNum(value)} oro.`, confirmLabel: 'Vendi', danger: true });
         if (!ok) break;
       }
-      mutate((s) => { const idx = s.bag.findIndex((i) => i.id === id); if (idx < 0) return; s.bag.splice(idx, 1); s.player.gold += value; });
+      mutate((s) => { const idx = s.bag.findIndex((i) => i.id === id); if (idx < 0) return; Mn.releaseGems(s, s.bag[idx]); s.bag.splice(idx, 1); s.player.gold += value; });
       closeAllModals(); toast(`Venduto per ${fmtNum(value)} oro`, 'good'); break;
     }
     case 'filter': ui.filter = el.dataset.filter; render(); break;
@@ -144,7 +150,7 @@ export async function handleClick(act, el) {
     case 'bulk-sell': {
       const list = bulkCandidates(state, Number(el.dataset.max)); if (!list.length) break;
       const total = list.reduce((s, i) => s + sellValue(i), 0); const ids = new Set(list.map((i) => i.id));
-      mutate((s) => { s.bag = s.bag.filter((i) => !ids.has(i.id)); s.player.gold += total; });
+      mutate((s) => { s.bag.filter((i) => ids.has(i.id)).forEach((i) => Mn.releaseGems(s, i)); s.bag = s.bag.filter((i) => !ids.has(i.id)); s.player.gold += total; });
       closeAllModals(); toast(`${list.length} oggetti venduti per ${fmtNum(total)} oro`, 'good'); break;
     }
     // ---------- missioni e scontri ----------
@@ -168,6 +174,47 @@ export async function handleClick(act, el) {
       burstAt(el, col, 18); break;
     }
     case 'mtab': ui.mTab = id; hideTooltip(); render({ resetScroll: true }); break;
+    case 'ftab': ui.fTab = id; hideTooltip(); render({ resetScroll: true }); break;
+    // ---------- Miniera e pietre ----------
+    case 'mine-focus': mutate((s) => Mn.setFocus(s, id)); break;
+    case 'mine-collect': { const r = mutate((s) => Mn.collectMine(s)); if (r.error) toast(r.error, 'bad'); else toast(`Ritirate ${fmtNum(r.stones)} pietre e ${fmtNum(r.mineral)} minerale`, 'good'); break; }
+    case 'mine-up': { const r = mutate((s) => Mn.upgradeMine(s)); if (r.error) toast(r.error, 'bad'); else toast(`Miniera al livello ${r.level}!`, 'good'); break; }
+    case 'stone-fuse': {
+      const g = Number(el.dataset.g); const t = el.dataset.t; const r = mutate((s) => Mn.fuseStones(s, t, g));
+      if (r.error) toast(r.error, 'bad'); else if (r.success) toast(`Fusione riuscita: ${STONE_MAP[t].name} grado ${r.grade}!`, 'good'); else toast(`Fusione fallita: hai perso 3 ${STONE_MAP[t].name} di grado ${g}.`, 'bad'); break;
+    }
+    case 'stone-fuse-all': {
+      const g = Number(el.dataset.g); const t = el.dataset.t;
+      const ok = await confirmDialog({ title: 'Fondere tutte?', text: `Fonde ${STONE_MAP[t].name} di grado ${g} finché hai 3 pietre uguali. Ogni fusione fallita fa perdere le 3 pietre.`, confirmLabel: 'Fondi tutte' }); if (!ok) break;
+      const r = mutate((s) => Mn.fuseAll(s, t, g)); toast(`${r.tries} fusioni: ${r.wins} riuscite, ${r.lost} pietre perse`, r.wins ? 'good' : 'bad'); break;
+    }
+    case 'socket': { const f = findItem(state, id); if (f) replaceModal(socketPickerHtml(state, f.item, Number(el.dataset.i))); break; }
+    case 'socket-put': {
+      const f = findItem(state, id); if (!f) break; const r = mutate((s) => { const it = findItem(s, id).item; return Mn.socketGem(s, it, Number(el.dataset.i), el.dataset.t, Number(el.dataset.g)); });
+      if (r.error) { toast(r.error, 'bad'); break; } toast('Pietra incastonata!', 'good'); const g2 = findItem(getState(), id); replaceModal(itemModalHtml(getState(), g2.item, g2.where, g2.owner)); break;
+    }
+    case 'socket-remove': {
+      const r = mutate((s) => Mn.removeGem(s, findItem(s, id).item, Number(el.dataset.i))); if (r.error) { toast(r.error, 'bad'); break; }
+      toast(`Pietra tolta (${fmtNum(r.cost)} oro)`, 'good'); const g2 = findItem(getState(), id); replaceModal(itemModalHtml(getState(), g2.item, g2.where, g2.owner)); break;
+    }
+    case 'socket-add': {
+      const r = mutate((s) => Mn.addSocket(s, findItem(s, id).item)); if (r.error) { toast(r.error, 'bad'); break; }
+      toast('Nuovo incavo forato!', 'good'); const g2 = findItem(getState(), id); replaceModal(itemModalHtml(getState(), g2.item, g2.where, g2.owner)); break;
+    }
+    // ---------- Rinascita ----------
+    case 'tree-buy': { const r = mutate((s) => Pr.buyTree(s, id)); if (r.error) toast(r.error, 'bad'); else toast('Bonus potenziato!', 'good'); break; }
+    case 'rebirth-open': ui.rbPicks = []; openModal(rebirthModalHtml(state)); break;
+    case 'rb-pick': {
+      const i = ui.rbPicks.indexOf(id); if (i >= 0) ui.rbPicks.splice(i, 1); else if (ui.rbPicks.length < KEEP_PICK) ui.rbPicks.push(id); else toast(`Puoi portare con te solo ${KEEP_PICK} oggetti.`);
+      replaceModal(rebirthModalHtml(getState())); break;
+    }
+    case 'rebirth-go': {
+      const ok = await confirmDialog({ title: 'Rinascere davvero?', text: 'Tornerai al livello 1. Perderai livello, oro, punti, zone, boss, dungeon, Torre e quasi tutto l’equipaggiamento. Terrai Stelle, Archivio, imprese, cavalcatura, compagni, pietre e gli oggetti scelti.', confirmLabel: 'Rinasci', danger: true });
+      if (!ok) break; let r; mutate((s) => { r = Pr.rebirth(s, ui.rbPicks); });
+      if (r.error) { toast(r.error, 'bad'); break; }
+      closeAllModals(); ui.rbPicks = []; ui.tab = 'hero'; ui.more = 'menu'; ui.charIdx = 0; ui.zone = 1; ui.draft = emptyAlloc(); ui.challenge = {}; ui.mTab = 'missions';
+      render({ resetScroll: true }); toast(`Rinascita! +${fmtNum(r.stars)} Stelle`, 'good'); break;
+    }
     case 'chal': {
       const z = Number(el.dataset.zone); const bs = state.bossLevel[z] || 1; const cur = Math.max(1, Math.min(ui.challenge[z] || bs, bs));
       ui.challenge[z] = Math.max(1, Math.min(bs, cur + Number(el.dataset.d))); render(); break;

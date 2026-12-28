@@ -7,3 +7,5 @@ export const ui = { tab: 'hero', zone: 1, filter: 'all', sort: 'rarity', draft: 
 ui.charIdx = 0; ui.orient = 'bil'; ui.risk = false;
 // v0.8: sezione delle missioni (missions | dungeon | tower) e livello di sfida scelto per ogni boss
 ui.mTab = 'missions'; ui.challenge = {};
+// v0.9: scheda della Forgia (forge | mine) e oggetti scelti per la Rinascita
+ui.fTab = 'forge'; ui.rbPicks = [];

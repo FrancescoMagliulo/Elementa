@@ -9,6 +9,7 @@ export function achValue(state, key) {
     case 'level': return state.player.level;
     case 'archivePct': return overallPct(state);
     case 'companions': return state.team.owned.length;
+    case 'rebirths': return state.rebirth ? state.rebirth.count : 0;
     case 'mountStage': return Math.max(0, ...Object.values(state.mounts.owned).map((m) => m.stage));
     default: return counter(state, key);
   }

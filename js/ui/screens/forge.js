@@ -10,6 +10,8 @@ import { esc } from '../dom.js';
 import { icon, slotIcon, elementIcon } from '../icons.js';
 import { itemTile, itemTitle, affixText, elementTag, matChip, goldChip, allMatChips, traitBlock, fmtItemStat } from '../components.js';
 import { itemImage } from '../itemart.js';
+import { mineScreen } from './mine.js';
+import { mineUnlocked } from '../../systems/mine.js';
 const costChips = (state, c) => `${goldChip(state.player.gold, c.gold)}${matChip(c.mat, state.player.materials[c.mat.id] || 0, c.matN)}`;
 const slotList = (state) => slotsFor(hasShield(state.player.subclass));
 function craftCard(state) {
@@ -62,6 +64,10 @@ function dismantleCard(state) {
   return `<section class="card"><p class="muted small">Trasforma gli oggetti che non ti servono in <b>materiali</b> (più rari = più materiali). Gli oggetti bloccati e quelli equipaggiati sono al sicuro.</p>${rows}</section>`;
 }
 export function forgeScreen(state) {
+  const seg = `<div class="segm two"><button type="button" class="${ui.fTab !== 'mine' ? 'on' : ''}" data-act="ftab" data-id="forge">${icon('forge')} Forgia</button><button type="button" class="${ui.fTab === 'mine' ? 'on' : ''}" data-act="ftab" data-id="mine">${icon(mineUnlocked(state) ? 'gem' : 'lock')} Miniera</button></div>`;
+  return seg + (ui.fTab === 'mine' ? mineScreen(state) : forgeMain(state));
+}
+function forgeMain(state) {
   const p = state.player; const st = F.craftStatus(state);
   const worn = [...Object.values(state.equipped), ...Object.values(state.team.gear || {}).flatMap((g) => Object.values(g))].filter(Boolean);
   const all = [...worn, ...[...state.bag].sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl)];

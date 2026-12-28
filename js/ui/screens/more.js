@@ -11,6 +11,8 @@ import { icon } from '../icons.js';
 import { featsScreen } from './feats.js';
 import { archiveScreen } from './archive.js';
 import { teamScreen } from './team.js';
+import { rebirthScreen } from './rebirth.js';
+import { REBIRTH_LEVEL } from '../../data/prestige.js';
 const ROADMAP = [
   ['1', 'Fondamenta', 'Personaggio, missioni a timer, loot, zaino', true],
   ['1+', 'Eroi, punti statistica, illustrazioni', '15 aspetti, punti a ogni livello, disegni degli oggetti', true],
@@ -21,7 +23,7 @@ const ROADMAP = [
   ['3++', 'Imprese e Grande Archivio', 'Obiettivi giornalieri, imprese a gradi, album di collezione con bonus', true],
   ['5', 'Economia e squadra', 'Punti statistica comprati con l’oro, missioni con orientamento e rischio, compagni con equipaggiamento proprio (scorri nella schermata Eroe), 7 stadi di equipaggiamento', true],
   ['5+', 'Oggetti bilanciati, dungeon e Torre', 'La rarità dà un bonus di livello (il livello conta di più), livelli di sfida dei boss, 10 super dungeon con oggetti Mitici, Torre infinita, 9 stadi di equipaggiamento', true],
-  ['6', 'Miniera e pietre', 'Estrai pietre, potenziale e incastonale nell’equipaggiamento (possono fallire e perdere le pietre)', false],
+  ['6', 'Miniera, pietre e Rinascita', 'Miniera dal livello 40, 8 pietre in 8 gradi (le fusioni possono fallire e perdere le pietre), incavi negli oggetti, elmi unici per sottoclasse, Rinascita al livello 100 con le Stelle', true],
   ['7', 'Torre infinita e dungeon', 'Piani a boss con leggendari ogni tot, dungeon a percorso con compagni', false],
   ['8', 'Account e cloud', 'Login e salvataggio online (Supabase)', false],
   ['9', 'Gilde', 'Creazione, magazzino, scambi (anche dei pezzi di altre sottoclassi), boss di gilda', false],
@@ -60,12 +62,14 @@ export function moreScreen(state) {
   if (ui.more === 'feats') return back('Imprese e obiettivi') + featsScreen(state);
   if (ui.more === 'archive') return ui.arch ? archiveScreen(state) : back('Grande Archivio') + archiveScreen(state);
   if (ui.more === 'team') return back('Compagni e cavalcature') + teamScreen(state);
+  if (ui.more === 'rebirth') return back('Rinascita') + rebirthScreen(state);
   if (ui.more === 'settings') return back('Impostazioni e info') + settings(state);
   const tile = (to, ico, name, sub, badge, locked) => `<button type="button" class="hub-tile ${locked ? 'locked' : ''}" data-act="more-go" data-to="${to}"><span class="hub-ico">${icon(locked ? 'lock' : ico)}</span><b>${name}</b><small>${sub}</small>${badge > 0 ? `<i class="badge pts">${badge}</i>` : ''}</button>`;
   return `<h2 class="section-title">Altro</h2><div class="hub">
     ${tile('feats', 'trophy', 'Imprese e obiettivi', 'Missioni giornaliere e imprese a gradi', featsBadge(state))}
     ${tile('archive', 'book', 'Grande Archivio', p.level >= ARCHIVE_LEVEL ? `Collezione ${overallPct(state)}% completata` : `Si sblocca al livello ${ARCHIVE_LEVEL}`, p.level >= ARCHIVE_LEVEL ? claimableSteps(state) : 0, p.level < ARCHIVE_LEVEL)}
     ${tile('team', 'paw', 'Compagni e cavalcature', p.level >= EGG_LEVEL ? 'Uovo, evoluzioni e alleati' : `Uovo al livello ${EGG_LEVEL}, compagni al ${COMP_SLOT_LEVELS[0]}`, teamBadge(state), p.level < EGG_LEVEL)}
+    ${tile('rebirth', 'rebirth', 'Rinascita', p.level >= REBIRTH_LEVEL ? `Stelle: ${state.rebirth.stars} · pronta!` : `Si sblocca al livello ${REBIRTH_LEVEL}`, p.level >= REBIRTH_LEVEL ? 1 : 0, p.level < REBIRTH_LEVEL && !state.rebirth.count)}
     ${tile('settings', 'more', 'Impostazioni e info', 'Come funziona, salvataggio, roadmap', 0)}</div>
     <p class="muted small center" style="margin-top:14px">v${VERSION}</p>`;
 }
