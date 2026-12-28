@@ -19,6 +19,7 @@ import { missionsScreen, timeText } from './screens/missions.js';
 import { forgeScreen } from './screens/forge.js';
 import { inventoryScreen } from './screens/inventory.js';
 import { moreScreen, moreBadge } from './screens/more.js';
+import { mountBadge } from './screens/hero.js';
 import { ascBadge, ascCount } from './components.js';
 import { roman } from '../data/prestige.js';
 const SCREENS = { hero: heroScreen, missions: missionsScreen, forge: forgeScreen, inventory: inventoryScreen, more: moreScreen };
@@ -35,7 +36,7 @@ export function render({ resetScroll = false } = {}) {
     const state = getState(); const p = state.player; ensureDaily(state);
     document.body.dataset.mode = 'game'; document.body.dataset.el = p.element; top.hidden = false; nav.hidden = false;
     top.innerHTML = `<div class="tb-id"><img class="tb-face" src="${lookFace(lookOf(p).id)}" alt="" style="--aura:${auraColor(p)}">
-      <b>${esc(p.name)}</b>${ascBadge(state, 24, 'tb-asc')}<span class="tb-lv">Liv. ${p.level}${ascCount(state) ? ` <em class="tb-ar">★ ${roman(ascCount(state))}</em>` : ''}</span>${state.settings.timeScale > 1 ? `<span class="tb-test">×${state.settings.timeScale}</span>` : ''}</div>
+      <b>${esc(p.name)}</b>${ascBadge(state, 24, 'tb-asc')}<span class="tb-lv">Liv. ${p.level}${ascCount(state) ? ` <em class="tb-ar">★ ${roman(ascCount(state))}</em>` : ''}</span>${state.settings.timeScale > 1 ? `<button type="button" class="tb-test" data-act="goto-settings" title="Velocità test">×${state.settings.timeScale}</button>` : ''}</div>
       <div class="tb-gold">${icon('coin')} <b>${fmtNum(p.gold)}</b></div>`;
     screen.innerHTML = (SCREENS[ui.tab] || heroScreen)(state);
     const claimable = claimableCount(state); const points = Math.max(0, freePoints(p) - sumAlloc(ui.draft));
@@ -43,7 +44,7 @@ export function render({ resetScroll = false } = {}) {
     nav.innerHTML = TABS.map((t) => {
       let badge = '';
       if (t.id === 'missions') badge = `<i class="badge" id="nav-badge" ${claimable ? '' : 'hidden'}>${claimable}</i>`;
-      if (t.id === 'hero' && points > 0) badge = `<i class="badge pts" id="nav-badge-hero">${points}</i>`;
+      if (t.id === 'hero' && (points > 0 || mountBadge(state) > 0)) badge = `<i class="badge pts" id="nav-badge-hero">${points > 0 ? points : mountBadge(state)}</i>`;
       const rd = readyDigs(state); if (t.id === 'forge' && ((fj && fj.ready) || rd > 0)) badge = `<i class="badge pts" id="nav-badge-forge">${rd > 0 ? rd : '✓'}</i>`;
       if (t.id === 'more' && mb > 0) badge = `<i class="badge pts" id="nav-badge-more">${mb}</i>`;
       return `<button type="button" class="nav-btn ${ui.tab === t.id ? 'active' : ''}" data-act="tab" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span>${badge}</button>`;
@@ -77,7 +78,7 @@ export function tick() {
       }
     } else if (fj) needRender = true;
   }
-  if (ui.tab === 'more' && ui.more === 'team') {
+  if (ui.tab === 'hero' && ui.hTab === 'mount') {
     document.querySelectorAll('[data-role="hatch"]').forEach((bar) => {
       const h = hatchStatus(state, bar.dataset.el); if (!h) { needRender = true; return; }
       if (h.ready) { needRender = true; return; }

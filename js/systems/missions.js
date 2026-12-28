@@ -1,13 +1,14 @@
 // Missioni a timer con scontri PvM: avvio, avanzamento, riscossione (anche offline), ripetizione e boss di zona
 import { ZONE_MAP, TYPE_MAP, MISSION_EVENTS, EVENT_CHANCE, MAX_CYCLES_PER_CLAIM, MAX_ZONE, ORIENT_MAP, RISK } from '../data/missions.js';
 import { BALANCE, challengeMul } from '../data/enemies.js';
-import { RARITY_MAP, INVENTORY_CAP } from '../data/items.js';
+import { RARITY_MAP, INVENTORY_CAP, ILVL_CAP } from '../data/items.js';
 import { computeStats, offlineCapMs } from './stats.js';
 import { rollLoot, generateItem } from './loot.js';
 import { addXp, missionSlotCount, sellValue } from './progression.js';
 import { playerUnit, buildEncounter, buildBoss, simulate, unitMeta, heroMeta, companionMeta } from './combat.js';
 import { activeCompanions } from './companions.js';
 import { onItemAcquired } from './acquire.js';
+import { gainMountXp } from './mounts.js';
 import { discover } from './archive.js';
 import { track } from './track.js';
 import { randInt, randRange, chance, pick, uid } from '../core/rng.js';
@@ -116,7 +117,7 @@ export function claimMission(state, slotId, now = Date.now(), sessionStart = now
   }
   p.gold += res.gold; track(state, 'goldEarned', res.gold);
   p.materials[zone.material.id] = (p.materials[zone.material.id] || 0) + res.mats;
-  res.levelUps = addXp(p, res.xp); res.levelTo = p.level;
+  res.levelUps = addXp(p, res.xp); res.levelTo = p.level; res.mountUp = gainMountXp(state, res.xp);
   giveLoot(state, loot, res);
   if (slot.repeat) { if (now - slot.start >= offlineCapMs(mods)) slot.start = now; else slot.start += st.cycles * slot.dur; }
   else state.missions.splice(idx, 1);
@@ -160,9 +161,9 @@ export function fightBoss(state, zoneId, now = Date.now(), challenge = 1) {
     res.xp = Math.round(zone.xp * BALANCE.bossXpMul * (1 + mods.xpPct / 100) * rm); res.gold = Math.round(zone.gold * BALANCE.bossGoldMul * (1 + mods.goldPct / 100) * rm);
     res.mats = Math.round(BALANCE.bossMats * randRange(1, 1.4) * (1 + mods.matPct / 100));
     p.gold += res.gold; track(state, 'goldEarned', res.gold); p.materials[zone.material.id] = (p.materials[zone.material.id] || 0) + res.mats;
-    res.levelUps = addXp(p, res.xp); res.levelTo = p.level;
+    res.levelUps = addXp(p, res.xp); res.levelTo = p.level; res.mountUp = gainMountXp(state, res.xp);
     const ctx = lootCtx(state);
-    const il = Math.min(100, zone.maxLv + 2 * (challenge - 1)); // ogni livello di sfida dà oggetti di livello più alto
+    const il = Math.min(ILVL_CAP, zone.maxLv + 2 * (challenge - 1)); // ogni livello di sfida dà oggetti di livello più alto
     const loot = [generateItem({ ilvl: il, minRarity: 'epico', rarityId: res.firstClear ? 'leggendario' : null, luck: stats.FOR, ctx }),
       generateItem({ ilvl: il, minRarity: res.firstClear ? 'epico' : 'raro', luck: stats.FOR, ctx })];
     giveLoot(state, loot, res);

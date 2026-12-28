@@ -5,7 +5,7 @@
 import { PORTALS, PORTAL_MAP, portalFloors, DUNGEON, TOWER } from '../data/dungeons.js';
 import { ZONE_MAP, TYPE_MAP } from '../data/missions.js';
 import { ZONE_ENEMIES, BALANCE, challengeMul } from '../data/enemies.js';
-import { INVENTORY_CAP } from '../data/items.js';
+import { INVENTORY_CAP, ILVL_CAP } from '../data/items.js';
 import { rand, randInt, pickWeighted, pick, chance, uid } from '../core/rng.js';
 import { playerUnit, buildEncounter, buildBoss, simulate, unitMeta, heroMeta, companionMeta, enemyUnit } from './combat.js';
 import { activeCompanions } from './companions.js';
@@ -14,6 +14,7 @@ import { computeStats } from './stats.js';
 import { addXp, xpToNext, sellValue } from './progression.js';
 import { goldPerLevel } from './allocation.js';
 import { onItemAcquired } from './acquire.js';
+import { gainMountXp } from './mounts.js';
 import { discover } from './archive.js';
 import { track, trackMax } from './track.js';
 
@@ -88,7 +89,7 @@ function floorReward(state, p, f, mult = 1) {
   return { xp: Math.round(base), gold: Math.round(goldPerLevel(L) * DUNGEON.floorGold * (1 + 0.06 * f) * mult), mats: Math.round((2 + p.id) * mult) };
 }
 function chestItem(state, p, f, boost = 0) {
-  const stats = computeStats(state).stats; const il = Math.min(100, p.minLv + randInt(0, DUNGEON.levelRange));
+  const stats = computeStats(state).stats; const il = Math.min(ILVL_CAP, p.minLv + randInt(0, DUNGEON.levelRange));
   return generateItem({ ilvl: il, minRarity: boost ? 'raro' : null, luck: stats.FOR + 40 * boost, ctx: { sub: state.player.subclass, lvl: state.player.level, mates: state.team.owned } });
 }
 // Passa dalla porta scelta (0 o 1). Restituisce { fight?, type, ended? }
@@ -146,14 +147,14 @@ export function finishDungeon(state, how, out = {}, now = Date.now()) {
     res.first = firstClear; const L = Math.max(state.player.level, p.minLv);
     res.xp += Math.round(xpToNext(state.player.level) * (firstClear ? DUNGEON.firstXp : DUNGEON.repeatXp) * (1 + 0.08 * p.id));
     res.gold += Math.round(goldPerLevel(L) * (firstClear ? DUNGEON.firstGold : DUNGEON.repeatGold));
-    const il = Math.min(100, p.minLv + 12); const ctx = { sub: state.player.subclass, lvl: state.player.level, mates: state.team.owned };
+    const il = Math.min(ILVL_CAP, p.minLv + 12); const ctx = { sub: state.player.subclass, lvl: state.player.level, mates: state.team.owned };
     const loot = [generateItem({ ilvl: il, rarityId: 'epico', luck: stats.FOR, ctx }), generateItem({ ilvl: il, rarityId: 'leggendario', luck: stats.FOR, ctx })];
     if (firstClear || chance(DUNGEON.repeatMythic)) { const m = generateItem({ ilvl: il, rarityId: 'mitico', ctx }); loot.push(m); res.mythic = m; }
     giveItems(state, [...run.loot, ...loot], res);
     state.dungeon.cleared[p.id] = (state.dungeon.cleared[p.id] || 0) + 1; trackMax(state, 'dungeonBest', Math.max(...Object.keys(state.dungeon.cleared).map(Number)));
     track(state, 'dungeonWins'); res.unlockedNext = p.id < PORTALS.length && firstClear ? p.id + 1 : null;
   } else if (how === 'retreat') giveItems(state, run.loot, res);
-  const pl = state.player; pl.gold += res.gold; pl.materials[zone.material.id] = (pl.materials[zone.material.id] || 0) + res.mats; res.levelUps = addXp(pl, res.xp); res.levelTo = pl.level;
+  const pl = state.player; pl.gold += res.gold; pl.materials[zone.material.id] = (pl.materials[zone.material.id] || 0) + res.mats; res.levelUps = addXp(pl, res.xp); res.levelTo = pl.level; res.mountUp = gainMountXp(state, res.xp);
   state.dungeon.run = null; out.ended = res; return res;
 }
 export function retreatDungeon(state) { return finishDungeon(state, 'retreat'); }
@@ -177,8 +178,8 @@ export function climbTower(state, now = Date.now()) {
     track(state, 'kills', enc.units.length); for (const u of enc.units) discover(state, `b:${u.bk}`);
     const mult = info.boss ? 4 : 1; const pl = state.player;
     res.xp = Math.round(xpToNext(pl.level) * TOWER.floorXp * (1 + info.floor * 0.02) * mult); res.gold = Math.round(goldPerLevel(pl.level) * TOWER.floorGold * (1 + info.floor * 0.02) * mult);
-    pl.gold += res.gold; res.levelUps = addXp(pl, res.xp); res.levelTo = pl.level;
-    const ctx = { sub: pl.subclass, lvl: pl.level, mates: state.team.owned }; const stats = computeStats(state).stats; const il = Math.min(100, Math.max(20, info.lvl));
+    pl.gold += res.gold; res.levelUps = addXp(pl, res.xp); res.levelTo = pl.level; res.mountUp = gainMountXp(state, res.xp);
+    const ctx = { sub: pl.subclass, lvl: pl.level, mates: state.team.owned }; const stats = computeStats(state).stats; const il = Math.min(ILVL_CAP, Math.max(20, info.lvl));
     const loot = [];
     if (info.boss) { loot.push(generateItem({ ilvl: il, rarityId: 'leggendario', luck: stats.FOR, ctx })); if (info.mythic) loot.push(generateItem({ ilvl: il, rarityId: 'mitico', ctx })); }
     else if (chance(0.25)) loot.push(generateItem({ ilvl: il, minRarity: 'raro', luck: stats.FOR, ctx }));

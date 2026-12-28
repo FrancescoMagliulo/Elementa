@@ -6,18 +6,19 @@ import { STAT_KEYS, STAT_INFO, POINTS_PER_LEVEL, fmtPerPoint } from '../../data/
 import { lookOf, lookFace, auraColor } from '../../data/appearance.js';
 import { HERO_FORMS, HERO_FORM_LEVELS, heroTier, hasShield, weaponTrait } from '../../data/gear.js';
 import { itemImage, mountImage } from '../../data/art.js';
-import { MOUNTS, EGG_LEVEL } from '../../data/mounts.js';
+import { MOUNTS, mountBonusLines } from '../../data/mounts.js';
 import { computeStats, describeMods } from '../../systems/stats.js';
 import { freePoints, sumAlloc, mergeAlloc, isCapped, focusOf, respecRefund, draftPlan, nextCost, pointCost } from '../../systems/allocation.js';
 import { COMPANIONS, COMP_SLOT_LEVELS, COMP_LEVEL_OFFSET } from '../../data/companions.js';
 import { gearOf, companionCalc, companionLevel } from '../../systems/companions.js';
-import { mountOf, canClaimFirstEgg, hatchStatus } from '../../systems/mounts.js';
-import { xpToNext, LEVEL_CAP } from '../../systems/progression.js';
+import { mountOf, canClaimFirstEgg, hatchStatus, isEgg } from '../../systems/mounts.js';
+import { xpToNext, levelCapOf } from '../../systems/progression.js';
 import { fmtNum, fmtStat } from '../../core/format.js';
 import { ui } from '../uistate.js';
 import { esc } from '../dom.js';
 import { icon, slotIcon, elementIcon, statIcon } from '../icons.js';
-import { itemGlyph, allMatChips, goldChip, figureHtml, ownerGear, ascBadge, ascCount, ascText } from '../components.js';
+import { itemGlyph, allMatChips, goldChip, figureHtml, ownerGear, ascBadge, ascCount, ascText, fold, segBar } from '../components.js';
+import { mountScreen } from './mount.js';
 import { roman, ascTier } from '../../data/prestige.js';
 const LEFT = ['elmo', 'armatura', 'guanti', 'stivali'];
 const RIGHT = ['arma', 'amuleto', 'anello', 'reliquia'];
@@ -84,44 +85,44 @@ function abilitiesCard(state) {
 function heroPage(state) {
   const p = state.player; const el = ELEMENTS[p.element]; const sub = SUBCLASSES[p.subclass];
   const look = lookOf(p); const aura = auraColor(p); const { mods, power } = computeStats(state);
-  const need = p.level >= LEVEL_CAP ? 0 : xpToNext(p.level); const pct = need ? Math.min(100, (p.xp / need) * 100) : 100;
+  const cap = levelCapOf(p); const need = p.level >= cap ? 0 : xpToNext(p.level); const pct = need ? Math.min(100, (p.xp / need) * 100) : 100;
   const modLines = describeMods(mods); const toSpend = freePoints(p) - sumAlloc(ui.draft);
-  const tier = heroTier(state); const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state); const egg = canClaimFirstEgg(state);
-  const eggHatching = Object.entries(state.mounts.owned).find(([e, mm]) => mm.stage === 0 && hatchStatus(state, e) && hatchStatus(state, e).ready);
+  const tier = heroTier(state); const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state);
   const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass) : null;
-  const mountChip = m && m.stage >= 1 ? `<button type="button" class="mount-chip" data-act="goto-team"><img src="${mountImage(state.mounts.active, m.stage)}" alt=""><span><b>${esc(MOUNTS[state.mounts.active].stages[m.stage - 1])}</b><small>${esc(MOUNTS[state.mounts.active].text[m.stage - 1])}</small></span></button>`
-    : (egg || eggHatching) ? `<button type="button" class="mount-chip alert" data-act="goto-team">${icon('egg')}<span><b>${egg ? 'Hai un uovo di cavalcatura!' : 'L’uovo è pronto a schiudersi!'}</b><small>Tocca per ritirarlo</small></span></button>`
-    : p.level < EGG_LEVEL ? `<p class="hint center">Al livello ${EGG_LEVEL} riceverai un uovo di cavalcatura.</p>` : '';
-  const asc = ascCount(state); const at = asc ? ascTier(asc) : null;
-  return `<section class="card hero-card el-${el.id} ${asc ? 'asc' : ''}" style="--aura:${aura}${at ? `;--ac:${at.color}` : ''}">
+  const asc = ascCount(state); const at = asc ? ascTier(asc) : null; const mb = mountBadge(state);
+  const header = `<section class="card hero-card el-${el.id} ${asc ? 'asc' : ''}" style="--aura:${aura}${at ? `;--ac:${at.color}` : ''}">
     <div class="avatar-wrap"><img class="avatar" src="${lookFace(look.id)}" alt="">${asc ? ascBadge(state, 40, 'av-asc') : ''}</div>
     <div class="hero-info"><h1 class="hero-name">${asc ? '<span class="name-star">★</span> ' : ''}${esc(p.name)}</h1>
       ${asc ? `<div class="asc-line"><b>${ascText(state)}</b> · ${at.name}</div>` : ''}
       <div class="hero-sub">${el.name} · ${sub.name}${p.title ? ` · «${esc(p.title)}»` : ''}</div>
       <div class="lvl-row"><span class="lvl">Livello ${p.level}${asc ? ` <em class="lvl-asc">· ★ ${roman(asc)}</em>` : ''}</span><span class="muted">${need ? `${fmtNum(p.xp)} / ${fmtNum(need)} XP` : 'Livello massimo'}</span></div>
       <div class="bar xp"><i style="width:${pct}%"></i></div></div>
-    <div class="power-badge"><small>Potenza</small><b>${fmtNum(power)}</b></div></section>
-  ${toSpend > 0 ? `<button type="button" class="points-banner" data-act="goto-alloc">★ Hai ${toSpend} punti gratuiti da distribuire</button>` : ''}
-  <section class="doll-stage el-${el.id}" style="--aura:${aura}">
-    <div class="doll-col">${LEFT.map((id) => dollSlot(state, id)).join('')}</div>
-    <div class="doll-char tier-${tier} ${asc ? 'ascended' : ''}" ${at ? `style="--ac:${at.color}"` : ''} data-act="hero-swing" title="Tocca per mostrare l’arma">${asc ? `<div class="asc-ribbon">${ascBadge(state, 30, 'rb-asc')}<span>★ ${ascText(state)}</span></div>` : ''}${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
-      <div class="plate"><b>${asc ? '★ ' : ''}${esc(p.name)}</b><small>${look.label} · Forma ${HERO_FORMS[tier - 1]}</small></div></div>
-    <div class="doll-col">${RIGHT.map((id) => dollSlot(state, id)).join('')}</div></section>
-  ${hasShield(p.subclass) ? `<div class="doll-extra">${dollSlot(state, 'scudo')}</div>` : ''}
-  <div class="doll-tools"><button type="button" class="btn btn-ghost btn-sm" data-act="customize">${icon('brush')} Personalizza aspetto</button></div>
-  <p class="hint center">Forma dell’eroe: <b>${HERO_FORMS[tier - 1]}</b>${tier < 3 ? ` · prossima evoluzione al livello ${HERO_FORM_LEVELS[tier]}` : ' · forma massima'}</p>
-  ${mountChip}
-  <p class="hint">Gli oggetti del tuo elemento (${el.name}) ricevono <b>+10%</b> alle statistiche: sintonia.${wt ? ` L’arma <b>${esc(wt.name)}</b>: ${esc(wt.text)}.` : ''}</p>
-  ${abilitiesCard(state)}
-  <div id="alloc"></div>${allocCard(state)}
-  <h2 class="section-title">Bonus attivi</h2><section class="card">${modLines.length ? `<ul class="mods">${modLines.map((m2) => `<li>${esc(m2)}</li>`).join('')}</ul>` : '<p class="muted">Nessun bonus attivo.</p>'}</section>
-  <h2 class="section-title">Talenti</h2><section class="card talents">
-    <div><span class="chip el-${el.id}">${elementIcon(el.id)} ${el.name}</span><p><b>${el.passiveName}.</b> ${el.passiveText}</p>
-      <p class="muted small">Vantaggio su ${ELEMENTS[el.beats].name} (+25% danno) · Debole contro ${ELEMENTS[el.weakTo].name} (-20%)</p></div>
-    <div><span class="chip">${sub.name}</span><p><b>Passiva.</b> ${sub.passive}</p></div></section>
-  <h2 class="section-title">Risorse</h2><section class="card"><div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div>
-    <p class="muted small">I materiali si ottengono dalle missioni, dai boss e smantellando gli oggetti: servono nella Forgia.</p></section>`;
+    <div class="power-badge"><small>Potenza</small><b>${fmtNum(power)}</b></div></section>`;
+  const tabs = segBar([['equip', 'Equip', 'hero'], ['stats', 'Statistiche', 'ATK', toSpend > 0 ? toSpend : 0], ['abil', 'Abilità', 'star'], ['mount', 'Cavalcatura', 'egg', mb]], ui.hTab, 'htab');
+  let body = '';
+  if (ui.hTab === 'stats') {
+    body = `<div id="alloc"></div>${allocCard(state)}
+      ${fold('bonus', 'Bonus attivi', modLines.length ? `<ul class="mods">${modLines.map((m2) => `<li>${esc(m2)}</li>`).join('')}</ul>` : '<p class="muted">Nessun bonus attivo.</p>', { note: `${modLines.length}` })}
+      ${fold('talenti', 'Talenti', `<div class="talents"><div><span class="chip el-${el.id}">${elementIcon(el.id)} ${el.name}</span><p><b>${el.passiveName}.</b> ${el.passiveText}</p>
+        <p class="muted small">Vantaggio su ${ELEMENTS[el.beats].name} (+25% danno) · Debole contro ${ELEMENTS[el.weakTo].name} (-20%). Gli oggetti del tuo elemento ricevono +10% alle statistiche (sintonia).</p></div>
+        <div><span class="chip">${sub.name}</span><p><b>Passiva.</b> ${sub.passive}</p>${wt ? `<p class="small"><b>Arma ${esc(wt.name)}.</b> ${esc(wt.text)}</p>` : ''}</div></div>`)}
+      ${fold('risorse', 'Risorse', `<div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div><p class="muted small">I materiali arrivano da missioni, boss e smantellando oggetti: servono nella Forgia.</p>`)}`;
+  } else if (ui.hTab === 'abil') body = abilitiesCard(state);
+  else if (ui.hTab === 'mount') body = mountScreen(state);
+  else {
+    const mountLine = m && !isEgg(m) ? `<button type="button" class="mount-chip" data-act="goto-mount"><img src="${mountImage(state.mounts.active, m.stage)}" alt=""><span><b>${esc(MOUNTS[state.mounts.active].stages[m.stage - 1])} · livello ${m.lv}</b><small>${esc(mountBonusLines(state.mounts.active, m.lv).slice(0, 2).join(' · '))}</small></span></button>` : '';
+    body = `<section class="doll-stage el-${el.id}" style="--aura:${aura}">
+      <div class="doll-col">${LEFT.map((id) => dollSlot(state, id)).join('')}</div>
+      <div class="doll-char tier-${tier} ${asc ? 'ascended' : ''}" ${at ? `style="--ac:${at.color}"` : ''} data-act="hero-swing" title="Tocca per mostrare l’arma">${asc ? `<div class="asc-ribbon">${ascBadge(state, 30, 'rb-asc')}<span>★ ${ascText(state)}</span></div>` : ''}${figureHtml({ look: look.id, tier, weapon: w ? { img: itemImage(w), rarity: w.rarity } : null, shield: sh ? { img: itemImage(sh) } : null })}
+        <div class="plate"><b>${asc ? '★ ' : ''}${esc(p.name)}</b><small>${look.label} · Forma ${HERO_FORMS[tier - 1]}</small></div></div>
+      <div class="doll-col">${RIGHT.map((id) => dollSlot(state, id)).join('')}</div></section>
+      ${hasShield(p.subclass) ? `<div class="doll-extra">${dollSlot(state, 'scudo')}</div>` : ''}
+      <div class="doll-tools"><button type="button" class="btn btn-ghost btn-sm" data-act="customize">${icon('brush')} Personalizza aspetto</button></div>
+      <p class="hint center">Forma: <b>${HERO_FORMS[tier - 1]}</b>${tier < 3 ? ` · prossima evoluzione al livello ${HERO_FORM_LEVELS[tier]}` : ' · forma massima'}</p>${mountLine}`;
+  }
+  return `${header}${tabs}${body}`;
 }
+export const mountBadge = (state) => { let n = canClaimFirstEgg(state) ? 1 : 0; for (const e of Object.keys(state.mounts.owned)) { const h = hatchStatus(state, e); if (h && h.ready) n += 1; } return n; };
 
 // ---------- Barra dei personaggi (scorri a destra e a sinistra per cambiare) ----------
 export const charList = (state) => ['hero', ...state.team.owned];

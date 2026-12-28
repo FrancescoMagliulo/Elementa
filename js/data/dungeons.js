@@ -18,7 +18,7 @@ export const portalImage = (id) => `assets/dungeon/portal_${id}.webp`;
 export const TOWER_IMAGE = 'assets/dungeon/tower.webp';
 export const DUNGEON = {
   keysMax: 3, keyHours: 3,                                  // chiavi: se ne ricarica una ogni 3 ore (fino a 3)
-  powerBase: 0.95, powerPerFloor: 0.05, eliteMul: 1.15, bossChallenge: (id) => [2, 2, 3, 3, 2, 3, 5, 3, 4, 3][id - 1], bossMul: 1.0,
+  powerBase: 0.66, powerPerFloor: 0.035, eliteMul: 1.15, bossChallenge: (id) => [2, 2, 3, 3, 2, 3, 5, 3, 4, 3][id - 1], bossMul: 0.72,
   levelRange: 10, healPct: 0.35, reviveHp: 0.3, savedHp: 0.25,
   doorWeights: { fight: 40, elite: 25, heal: 20, treasure: 15 },
   eliteBonus: 1.6, treasureGold: 0.25, floorXp: 0.04, floorGold: 0.03,
@@ -26,7 +26,7 @@ export const DUNGEON = {
   retreatPct: 0.5, defeatPct: 0.25,
 };
 export const TOWER = {
-  triesMax: 10, tryMinutes: 10, lvBase: 10, lvPerFloor: 0.9, lvMax: 110,
+  triesMax: 10, tryMinutes: 10, lvBase: 10, lvPerFloor: 0.9, lvMax: 150,
   powerBase: 0.9, powerPerFloor: 0.025, bossEvery: 10, mythicEvery: 50, bossMul: 1.15, bossChallengeBase: 2,
   floorXp: 0.025, floorGold: 0.02,
 };

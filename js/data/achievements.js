@@ -23,7 +23,8 @@ export const ACHIEVEMENTS = [
   { id: 'rinascita', name: 'Rinato', text: 'Compi Rinascite', key: 'rebirths', tiers: [1, 3, 10] },
   { id: 'archivio', name: 'Archivista', text: 'Completa il Grande Archivio (%)', key: 'archivePct', tiers: [25, 50, 100], show: (v) => `${v}%` },
   { id: 'compagni', name: 'Capitano', text: 'Recluta compagni', key: 'companions', tiers: [1, 3, 9] },
-  { id: 'cavalcatura', name: 'Cavaliere', text: 'Fai crescere la tua cavalcatura (stadio)', key: 'mountStage', tiers: [1, 2, 3] },
+  { id: 'cavalcatura', name: 'Cavaliere', text: 'Porta la cavalcatura allo stadio', key: 'mountStage', tiers: [2, 3, 5] },
+  { id: 'cavalcatura2', name: 'Domatore', text: 'Porta la cavalcatura al livello', key: 'mountLevel', tiers: [10, 30, 50] },
 ];
 export const ACH_REWARD = [{ gold: 500, xp: 0.10 }, { gold: 3000, xp: 0.30 }, { gold: 15000, xp: 0.80 }]; // xp = quota del livello attuale
 export const DAILY_POOL = [

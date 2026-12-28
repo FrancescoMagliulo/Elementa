@@ -11,3 +11,5 @@ ui.mTab = 'missions'; ui.challenge = {};
 ui.fTab = 'forge'; ui.rbPicks = [];
 // v0.10: selezione del nuovo scavo nella Miniera
 ui.digSel = { depth: 'sup', dur: 'media', stone: 'casuale' };
+// v0.11: scheda aperta nella schermata Eroe (equip | stats | abil | mount), sezioni richiudibili e scheda dei boss
+ui.hTab = 'equip'; ui.fold = {};

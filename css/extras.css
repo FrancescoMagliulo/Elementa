@@ -218,3 +218,25 @@ button.stone-row{cursor:pointer} .stone-row.on{border-color:var(--gold)}
 .asc-celebrate h3{font:700 30px var(--serif);color:var(--ac,#f0cf7e);letter-spacing:.08em;margin:6px 0 0} .asc-name{font:700 15px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 @keyframes ascPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes ascGlow{0%,100%{box-shadow:0 0 38px -6px var(--ac,#f0cf7e),0 0 0 2px color-mix(in srgb,var(--ac,#f0cf7e) 45%,transparent)}50%{box-shadow:0 0 62px 0 var(--ac,#f0cf7e),0 0 0 2px color-mix(in srgb,var(--ac,#f0cf7e) 80%,transparent)}}
+
+/* ---------- v0.11 · Interfaccia riordinata: schede, sezioni richiudibili, passi, cavalcatura ---------- */
+.segm.n2{grid-template-columns:repeat(2,1fr)} .segm.n3{grid-template-columns:repeat(3,1fr)} .segm.n4{grid-template-columns:repeat(4,1fr)}
+.segm.n4 button{flex-direction:column;gap:2px;padding:8px 2px;font-size:11.5px;position:relative} .segm.n4 .ico{width:17px;height:17px}
+.seg-badge{position:absolute;top:2px;right:4px;min-width:16px;height:16px;border-radius:8px;background:var(--gold);color:#1a1205;font:700 10px/16px var(--sans);font-style:normal;text-align:center;padding:0 4px}
+.fold{margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));overflow:hidden}
+.fold-head{display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;background:none;border:0;color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.fold-head b{font:700 13px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)} .fold-head small{margin-left:auto;color:var(--muted);font-size:12px}
+.fold-ar{margin-left:auto;display:grid;place-items:center;transition:transform .2s;color:var(--muted)} .fold-head small+.fold-ar{margin-left:6px} .fold-ar .ico{width:18px;height:18px;transform:rotate(-90deg)} .fold.open .fold-ar .ico{transform:rotate(90deg)}
+.fold-body{padding:0 14px 14px}
+.step{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font:700 13px var(--serif);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);font:700 12px var(--sans);font-style:normal}
+.posture-row{display:flex;align-items:center;gap:10px;justify-content:space-between} .posture-row .seg{flex:1;max-width:300px}
+.mob-row.small{margin-top:8px} .mob-row.small .mob{width:46px;height:46px}
+.boss-zone{padding:14px}
+.tb-test{cursor:pointer;font-family:var(--sans)}
+.mount-card{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start}
+.mount-det{grid-column:1/-1;margin-top:2px;padding-top:10px;border-top:1px solid #231b34} .mount-det h5{font:700 12px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:8px 0 4px} .mount-det .mods{margin:0 0 6px}
+.mount-body .bar{margin:6px 0 3px} .mount-body .btn-row{margin-top:8px}
+.hub+.section-title{margin-top:22px}
+.abil-card{margin-top:2px}
+h4.step{border:0;background:none;padding:0;box-shadow:none}

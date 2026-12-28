@@ -11,7 +11,8 @@ import { icon, slotIcon, elementIcon } from '../icons.js';
 import { itemTile, itemTitle, affixText, elementTag, matChip, goldChip, allMatChips, traitBlock, fmtItemStat } from '../components.js';
 import { itemImage } from '../itemart.js';
 import { mineScreen } from './mine.js';
-import { mineUnlocked } from '../../systems/mine.js';
+import { fold, segBar } from '../components.js';
+import { mineUnlocked, readyDigs } from '../../systems/mine.js';
 const costChips = (state, c) => `${goldChip(state.player.gold, c.gold)}${matChip(c.mat, state.player.materials[c.mat.id] || 0, c.matN)}`;
 const slotList = (state) => slotsFor(hasShield(state.player.subclass));
 function craftCard(state) {
@@ -64,21 +65,18 @@ function dismantleCard(state) {
   return `<section class="card"><p class="muted small">Trasforma gli oggetti che non ti servono in <b>materiali</b> (più rari = più materiali). Gli oggetti bloccati e quelli equipaggiati sono al sicuro.</p>${rows}</section>`;
 }
 export function forgeScreen(state) {
-  const seg = `<div class="segm two"><button type="button" class="${ui.fTab !== 'mine' ? 'on' : ''}" data-act="ftab" data-id="forge">${icon('forge')} Forgia</button><button type="button" class="${ui.fTab === 'mine' ? 'on' : ''}" data-act="ftab" data-id="mine">${icon(mineUnlocked(state) ? 'gem' : 'lock')} Miniera</button></div>`;
+  const seg = segBar([['forge', 'Forgia', 'forge'], ['mine', 'Miniera', mineUnlocked(state) ? 'gem' : 'lock', readyDigs(state)]], ui.fTab === 'mine' ? 'mine' : 'forge', 'ftab');
   return seg + (ui.fTab === 'mine' ? mineScreen(state) : forgeMain(state));
 }
 function forgeMain(state) {
   const p = state.player; const st = F.craftStatus(state);
   const worn = [...Object.values(state.equipped), ...Object.values(state.team.gear || {}).flatMap((g) => Object.values(g))].filter(Boolean);
   const all = [...worn, ...[...state.bag].sort((a, b) => RARITY_MAP[b.rarity].index - RARITY_MAP[a.rarity].index || b.ilvl - a.ilvl)];
-  return `<h2 class="section-title">Forgia</h2>
-    <section class="card forge-res"><div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div></section>
-    <h2 class="section-title">Forgiatura ${st ? '<span class="count">in corso</span>' : ''}</h2>${craftCard(state)}
-    <h2 class="section-title">Potenzia e riforgia <span class="count">${all.length}</span></h2>
-    <p class="hint" style="margin:0 2px 8px">Tocca un oggetto per potenziarlo (+1…+10) o riforgiare un affisso. Gli equipaggiati hanno il bordo luminoso.</p>
-    ${all.length ? `<div class="grid">${all.map((i) => itemTile(i, 'forge-item', worn.includes(i) ? 'eqd' : '')).join('')}</div>` : '<p class="muted">Non hai ancora oggetti.</p>'}
-    <h2 class="section-title">Fusione ibrida</h2>${fuseCard(state)}
-    <h2 class="section-title">Smantella</h2>${dismantleCard(state)}`;
+  return `<section class="card forge-res"><div class="matrow">${goldChip(p.gold)}${allMatChips(state)}</div></section>
+    ${fold('f-craft', 'Forgiatura', craftCard(state), { open: true, note: st ? (st.ready ? 'pronto!' : 'in corso') : '' })}
+    ${fold('f-up', 'Potenzia e riforgia', `<p class="hint" style="margin:0 0 8px">Tocca un oggetto per potenziarlo (+1…+10), riforgiare un affisso o incastonare pietre. Quelli con il bordo luminoso sono equipaggiati.</p>${all.length ? `<div class="grid">${all.map((i) => itemTile(i, 'forge-item', worn.includes(i) ? 'eqd' : '')).join('')}</div>` : '<p class="muted">Non hai ancora oggetti.</p>'}`, { open: true, note: `${all.length} oggetti` })}
+    ${fold('f-fuse', 'Fusione ibrida', fuseCard(state))}
+    ${fold('f-dis', 'Smantella', dismantleCard(state))}`;
 }
 export function forgeItemModalHtml(state, id, msg = '') {
   const f = F.findAny(state, id); if (!f) return '<p class="muted">Oggetto non trovato.</p>';

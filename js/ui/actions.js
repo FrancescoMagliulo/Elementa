@@ -79,7 +79,11 @@ export async function handleClick(act, el) {
     case 'custom-look': if (LOOK_MAP[id]) { mutate((s) => { s.player.look = id; }); replaceModal(customizeModalHtml(getState())); } break;
     case 'custom-aura': if (AURA_MAP[id]) { mutate((s) => { s.player.aura = id; }); replaceModal(customizeModalHtml(getState())); } break;
     // ---------- punti statistica ----------
-    case 'goto-alloc': { const t = document.getElementById('alloc'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
+    case 'goto-alloc': ui.tab = 'hero'; ui.hTab = 'stats'; render({ resetScroll: true }); break;
+    case 'htab': ui.hTab = id; hideTooltip(); render({ resetScroll: false }); break;
+    case 'fold': ui.fold[id] = el.getAttribute('aria-expanded') !== 'true'; render(); break;
+    case 'goto-mount': ui.tab = 'hero'; ui.hTab = 'mount'; ui.charIdx = 0; render({ resetScroll: true }); break;
+    case 'goto-settings': ui.tab = 'more'; ui.more = 'settings'; hideTooltip(); render({ resetScroll: true }); break;
     case 'stat-add': {
       const k = el.dataset.stat; if (!STAT_KEYS.includes(k)) break;
       ui.draft = addToDraft(state, ui.draft, k, Number(el.dataset.n) || 1); render(); break;
@@ -258,7 +262,8 @@ export async function handleClick(act, el) {
       if (ok) mutate((s) => cancelMission(s, id)); break;
     }
     case 'finish-all': mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); if (s.forge.job) s.forge.job.start = Date.now() - s.forge.job.dur;
-      Object.values(s.mounts.owned).forEach((m) => { if (m.stage === 0) m.hatchStart = Date.now() - m.dur; }); }); toast('Missioni, forgia e uova completate!', 'good'); break;
+      (s.mine.digs || []).forEach((d) => { d.start = Date.now() - d.dur; }); s.bossCd = {};
+      Object.values(s.mounts.owned).forEach((m) => { if (!(m.lv >= 1)) m.hatchStart = Date.now() - m.dur; }); }); toast('Missioni, forgia, scavi e uova completati!', 'good'); break;
     // ---------- forgia ----------
     case 'craft-zone': ui.craft.zone = Number(el.dataset.zone); render(); break;
     case 'craft-slot': ui.craft.slot = el.dataset.slot; render(); break;
@@ -321,7 +326,7 @@ export async function handleClick(act, el) {
     case 'arch-claim': { const r = mutate((s) => Arch.claimStep(s, id)); if (r.error) toast(r.error, 'bad'); else toast(`Gradino ${r.step}: +${fmtNum(r.xp)} XP${r.levelUps ? ` · Livello ${getState().player.level}!` : ''}`, 'good'); break; }
     case 'egg-claim': { const r = mutate((s) => Mnt.claimFirstEgg(s)); if (r.error) toast(r.error, 'bad'); else toast('Hai ricevuto un uovo!', 'good'); break; }
     case 'egg-hatch': { const r = mutate((s) => Mnt.hatch(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('L’uovo si è schiuso!', 'good'); break; }
-    case 'mount-evolve': { const r = mutate((s) => Mnt.evolve(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('La tua cavalcatura si è evoluta!', 'good'); break; }
+    case 'mount-feed': { const before = state.mounts.owned[el.dataset.el].stage; const r = mutate((s2) => Mnt.feed(s2, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else { const m2 = getState().mounts.owned[el.dataset.el]; toast(r.up ? `La cavalcatura è salita al livello ${m2.lv}!` : `Nutrita: +${fmtNum(r.xp)} esperienza`, 'good'); if (m2.stage > before) toast(`Nuovo stadio: ${m2.lv >= 1 ? 'la cavalcatura si è evoluta!' : ''}`, 'good'); } break; }
     case 'mount-use': mutate((s) => Mnt.setActiveMount(s, el.dataset.el)); break;
     case 'mount-buy': { const r = mutate((s) => Mnt.buyEgg(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('Nuovo uovo acquistato!', 'good'); break; }
     case 'comp-recruit': {

@@ -13,7 +13,7 @@ import { itemImage, mountImage } from '../data/art.js';
 import { lookOf, auraColor } from '../data/appearance.js';
 import { computeStats } from './stats.js';
 import { activeCompanions } from './companions.js';
-import { mountOf } from './mounts.js';
+import { mountOf, mountFx, isEgg } from './mounts.js';
 import { rand, randRange, pick } from '../core/rng.js';
 export const POSTURES = {
   off: { name: 'Offensiva', dmg: 1.15, def: 0.9, desc: '+15% al danno che infliggi, -10% alla Difesa.' },
@@ -21,6 +21,8 @@ export const POSTURES = {
   dif: { name: 'Difensiva', dmg: 0.9, def: 1.15, desc: '-10% al danno che infliggi, +15% alla Difesa.' },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Nell'ultima zona i nemici seguono il livello dell'eroe anche oltre il 100 (dopo le Rinascite)
+export const zoneHi = (zone, lvl) => (zone.id >= 10 ? Math.max(zone.maxLv, lvl) : zone.maxLv);
 const elementMul = (att, def) => (ELEMENTS[att].beats === def ? 1.25 : ELEMENTS[def].beats === att ? 0.8 : 1);
 
 export function playerUnit(state, posture = 'bil') {
@@ -30,7 +32,7 @@ export function playerUnit(state, posture = 'bil') {
   const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass).combat : {};
   const sht = sh && sh.sub === p.subclass && shieldTrait(p.subclass) ? shieldTrait(p.subclass).combat : {};
   return { id: 'p', side: 'p', name: p.name, element: p.element, lvl: p.level, sub: p.subclass, abils: abilitiesFor(p.subclass, p.level),
-    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht, posture };
+    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht, posture, mfx: mountFx(state) };
 }
 export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
   const r = ENEMY_ROLES[def.role]; const B = BALANCE; const elite = kind === 'elite'; const g = (1 + lvl * B.grow) * (B.zoneMul[zoneId - 1] || 1);
@@ -42,14 +44,14 @@ export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
 export function buildEncounter(zone, typeId, playerLevel, risk = false, opts = {}) {
   const base = risk ? { ...ENCOUNTERS[typeId], lvOff: ENCOUNTERS[typeId].lvOff + RISK.lvOff, power: ENCOUNTERS[typeId].power * RISK.power } : ENCOUNTERS[typeId];
   const enc = opts.powerMul ? { ...base, power: base.power * opts.powerMul } : base;
-  const lvl = Math.max(1, opts.level != null ? opts.level : clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
+  const lvl = Math.max(1, opts.level != null ? opts.level : clamp(playerLevel, zone.minLv, zoneHi(zone, playerLevel)) + enc.lvOff);
   const mobs = ZONE_ENEMIES[zone.id].mobs; const list = [];
   for (let i = 0; i < enc.mobs; i++) list.push({ def: pick(mobs), kind: 'mob' });
   for (let i = 0; i < enc.elites; i++) list.splice(1, 0, { def: pick(mobs), kind: 'elite' });
   return { level: lvl, units: list.map((x, i) => enemyUnit(x.def, lvl, enc.power, x.kind, i, zone.id)) };
 }
 export function buildBoss(zone, playerLevel, challenge = 1) {
-  const lvl = clamp(playerLevel, zone.minLv, zone.maxLv) + BALANCE.bossLvOff;
+  const lvl = clamp(playerLevel, zone.minLv, zoneHi(zone, playerLevel)) + BALANCE.bossLvOff;
   const data = ZONE_ENEMIES[zone.id]; const boss = bossDef(zone.id, challenge); const sm = boss.mech && boss.mech.summon;
   const mobDef = sm ? data.mobs.find((x) => x.key === sm.mob) || data.mobs[0] : null;
   return { level: lvl, units: [enemyUnit(boss, lvl, BALANCE.bossPower * (BALANCE.bossZoneScale[zone.id - 1] || 1) * challengeMul(challenge), 'boss', 0, zone.id)],
@@ -60,7 +62,7 @@ export function heroMeta(state, hero) {
   const p = state.player; const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state);
   return { id: 'p', name: p.name, element: p.element, look: lookOf(p).id, aura: auraColor(p), maxHp: hero.maxHp, lvl: p.level, sub: p.subclass, tier: heroTier(state),
     weapon: w ? { img: itemImage(w), rarity: w.rarity, kind: WEAPON_KIND[w.sub || p.subclass] || 'slash' } : null,
-    shield: sh ? { img: itemImage(sh) } : null, mount: m && m.stage >= 1 ? { img: mountImage(state.mounts.active, m.stage) } : null };
+    shield: sh ? { img: itemImage(sh) } : null, mount: m && !isEgg(m) ? { img: mountImage(state.mounts.active, m.stage), name: state.mounts.active } : null };
 }
 export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true,
   weapon: u.weaponItem ? { img: itemImage(u.weaponItem), rarity: u.weaponItem.rarity, kind: WEAPON_KIND[u.sub] || 'slash' } : { kind: WEAPON_KIND[u.sub] || 'slash' } });
@@ -144,6 +146,7 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
   }
   function heroAct(h) {
     const tg = alive(); if (!tg.length) return;
+    if (h.mfx && h.mfx.regen && h.hp > 0 && h.hp < h.maxHp) heal(h, h.maxHp * h.mfx.regen * healPct(h), h.mfx.name);
     if (h.st.regen > 0) { heal(h, h.maxHp * 0.12 * healPct(h), 'Rigenerazione'); h.st.regen -= 1; }
     if (h.st.haste > 0) h.st.haste -= 1;
     if (h.st.slow > 0) h.st.slow -= 1;
@@ -176,6 +179,14 @@ export function simulate(player, enemies, { log = false, maxActions = 300, compa
     strike(e, H, 1);
   }
   push({ k: 'start' });
+  if (P.mfx) { // abilità della cavalcatura: scudo e picchiata a inizio scontro
+    const x = P.mfx; if (x.gauge) P.gauge = x.gauge; if (x.crt) P.crt += x.crt;
+    if (x.shield) { P.shield = Math.round(P.maxHp * x.shield); P.shieldT = x.shieldT || 3; push({ k: 'cast', a: P.id, abil: x.name, fx: 'wall', tg: [P.id] }); push({ k: 'shield', a: P.id, amt: P.shield }); }
+    if (x.open) {
+      const t0 = alive(); const targets = x.openAll ? t0 : t0.slice(0, 1);
+      if (targets.length) { push({ k: 'cast', a: P.id, abil: x.name, fx: 'dash', tg: targets.map((t) => t.id) }); for (const t of targets) if (t.hp > 0) strike(P, t, x.open * (x.openAll ? 0.9 : 1), { combo: true }); }
+    }
+  }
   let actions = 0;
   while (H.hp > 0 && alive().length && actions < maxActions) {
     const live = units.filter((u) => u.hp > 0); let best = null; let bt = Infinity;

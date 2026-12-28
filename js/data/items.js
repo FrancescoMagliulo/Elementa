@@ -62,3 +62,6 @@ export function itemNameIndex(item) {
 // Livello "di potenza" di un oggetto: livello + bonus di rarità
 export const effLevel = (item) => item.ilvl + RARITY_MAP[item.rarity].lv;
 export const statGrowth = (isPct, eff) => (isPct ? 1 + 0.04 * (eff - 1) : 1 + 0.12 * (eff - 1));
+
+// Livello massimo degli oggetti (v0.11): oltre il 100 si arriva con i livelli di sfida alti, la Torre e le Rinascite (stadi 10 e 11)
+export const ILVL_CAP = 150;

@@ -1,5 +1,6 @@
 // Schermata Rinascita: Stelle, albero dei bonus permanenti, scelta degli oggetti da portare con te
-import { TREE, TREE_MAX, treeCost, REBIRTH_LEVEL, KEEP_PICK, RING_STEP, mineStartLevel } from '../../data/prestige.js';
+import { TREE, TREE_MAX, treeCost, KEEP_PICK, RING_STEP, mineStartLevel } from '../../data/prestige.js';
+import { levelCapOf, LEVEL_CAP, CAP_PER_ASCENSION, CAP_MAX } from '../../systems/progression.js';
 import { rebirthPreview, treeLevel, keepCandidates, keepAlways, ringMul } from '../../systems/prestige.js';
 import { fmtNum } from '../../core/format.js';
 import { ui } from '../uistate.js';
@@ -18,11 +19,11 @@ export function rebirthScreen(state) {
       <small class="t-now">Ora: ${t.id === 'min' ? `+${t.per * lv}% pietre · la miniera riparte dal livello ${mineStartLevel(lv)}` : `+${t.per * lv}${t.unit}`}${max ? '' : ` → <b>+${t.per * (lv + 1)}${t.id === 'min' ? '% pietre' : t.unit}</b>`}</small>
       <div class="bar"><i style="width:${(lv / TREE_MAX) * 100}%"></i></div></div>
       <button type="button" class="btn btn-primary btn-sm" data-act="tree-buy" data-id="${t.id}" ${max || r.stars < cost ? 'disabled' : ''}>${max ? 'Max' : `★ ${cost}`}</button></div>`; }).join('');
-  return `<div class="mine-banner rb-banner" style="background-image:linear-gradient(rgba(10,8,16,.1),rgba(10,8,16,.9)),url(assets/mine/rebirth.webp)"><h2>Rinascita</h2><small>${n ? `Ascesa ${roman(n)}` : `Livello ${REBIRTH_LEVEL}`}</small></div>${asc}<section class="card rb-head"><div class="rb-stars"><span class="rb-star">${icon('rebirth')}</span><div><b>${fmtNum(r.stars)}</b><small>Stelle da spendere</small></div></div>
+  return `<div class="mine-banner rb-banner" style="background-image:linear-gradient(rgba(10,8,16,.1),rgba(10,8,16,.9)),url(assets/mine/rebirth.webp)"><h2>Rinascita</h2><small>${n ? `Ascesa ${roman(n)}` : `Livello ${levelCapOf(state.player)}`}</small></div>${asc}<section class="card rb-head"><div class="rb-stars"><span class="rb-star">${icon('rebirth')}</span><div><b>${fmtNum(r.stars)}</b><small>Stelle da spendere</small></div></div>
       <div class="rb-meta"><span>Rinascite: <b>${r.count}</b></span><span>Stelle totali: <b>${fmtNum(r.total)}</b></span></div>
       <p class="hint" style="margin:6px 0 0">Ogni Rinascita rende i nemici più forti (ora <b>+${Math.round((ringMul(state) - 1) * 100)}%</b> di vita e attacco; +${Math.round(RING_STEP * 100)}% per ogni giro).</p></section>
     <section class="card"><h4 class="sub" style="margin-top:0">Rinascere</h4>
-      <p class="muted small">Al livello ${REBIRTH_LEVEL} puoi ricominciare da zero ottenendo <b>Stelle</b>: bonus permanenti che valgono in ogni giro. Il tuo viaggio riparte con nemici più duri.</p>
+      <p class="muted small">Al livello massimo (<b>${levelCapOf(state.player)}</b>) puoi ricominciare da zero ottenendo <b>Stelle</b>: bonus permanenti che valgono in ogni giro. Il viaggio riparte con nemici più duri, ma il <b>livello massimo sale di ${CAP_PER_ASCENSION}</b> a ogni Rinascita (fino a ${CAP_MAX}) e arrivano nuovi stadi di equipaggiamento.</p>
       <div class="rb-keep"><div><b>Tieni sempre</b><small>Imprese e obiettivi · Grande Archivio · cavalcatura · compagni e il loro equipaggiamento · pietre e incastonature negli oggetti che porti · oggetti <b>Mitici</b> · ${KEEP_PICK} altri oggetti a tua scelta</small></div>
         <div><b>Perdi</b><small>Livello, oro, punti statistica, materiali, il resto dell’equipaggiamento, zone, boss e sfide, dungeon, Torre. La miniera riparte da un livello basso (più alto con la Maestria mineraria).</small></div></div>
       <div class="rb-gain"><b>${fmtNum(pv.stars)} ★</b><small>ottenute ora: boss ${pv.bossBest} · dungeon ${pv.portals} · Torre ${pv.tower} · Mitici ${pv.mythics}</small></div>

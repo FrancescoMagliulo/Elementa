@@ -7,6 +7,8 @@ import { SLOT_MAP, RARITY_MAP, PCT_STAT_KEYS, statGrowth } from '../data/items.j
 import { starterGear } from '../systems/companions.js';
 import { freshDungeon, freshTower } from '../systems/dungeon.js';
 import { freshMine } from '../systems/mine.js';
+import { fixMount } from '../systems/mounts.js';
+import { LEVEL_CAP, CAP_PER_ASCENSION, CAP_MAX } from '../systems/progression.js';
 import { freshRebirth } from '../systems/prestige.js';
 import { SOCKETS_BY_RARITY } from '../data/mine.js';
 const KEY = 'elementa.save';
@@ -33,6 +35,7 @@ function migrate(s) {
     for (const st of ['rubino', 'smeraldo', 'zaffiro', 'topazio', 'ametista', 'opale', 'acquamarina', 'ambra']) stock[`${st}:${g}`] = 8;
     s.mine = { ...freshMine(), level: Math.max(1, Math.min(12, Math.floor((L - 40) / 5) + 1)), stock, mineral: 200, welcome: g };
   }
+  for (const m of Object.values((s.mounts && s.mounts.owned) || {})) fixMount(m); // v0.11: livelli delle cavalcature
   s.mine = { ...freshMine(), ...(s.mine || {}) }; s.rebirth = { ...freshRebirth(), ...(s.rebirth || {}) }; s.rebirth.tree = s.rebirth.tree || {}; // v0.9
   // v0.6: equipaggiamento di sottoclasse a 20 livelli di qualità (si ricalcolano qualità e nome dal livello dell'oggetto)
   const allGear = () => [...s.bag, ...Object.values(s.equipped), ...Object.values((s.team && s.team.gear) || {}).flatMap((g) => Object.values(g))];
@@ -72,6 +75,7 @@ function migrate(s) {
     s.team.owned = prev.filter((x, i) => prev.indexOf(x) === i && x !== s.player.subclass).slice(0, 2); s.team.gear = s.team.gear || {}; delete s.team.active;
     for (const sub of s.team.owned) if (!s.team.gear[sub]) s.team.gear[sub] = starterGear(sub, s.player.level);
   }
+  if (s.player && s.rebirth && s.rebirth.count > 0) s.player.cap = Math.max(s.player.cap || 0, Math.min(CAP_MAX, LEVEL_CAP + CAP_PER_ASCENSION * s.rebirth.count)); // v0.11: il livello massimo cresce con le Rinascite
   s.v = SAVE_VERSION;
   return s;
 }

@@ -18,6 +18,7 @@ import { stockList, addSocketInfo, mineUnlocked } from '../systems/mine.js';
 import { levelFactor, LEVEL_SLACK } from '../systems/stats.js';
 import { itemImage, materialImage } from './itemart.js';
 import { esc } from './dom.js';
+import { ui } from './uistate.js';
 export function findItem(state, id) {
   const inBag = state.bag.find((i) => i.id === id); if (inBag) return { item: inBag, where: 'bag', owner: null };
   for (const it of Object.values(state.equipped)) if (it && it.id === id) return { item: it, where: 'equipped', owner: 'hero' };
@@ -166,3 +167,11 @@ export function ascBadge(state, size = 28, cls = '') {
   return `<img class="asc-badge ${cls}" src="${ascImage(n)}" width="${size}" height="${size}" alt="" style="--ac:${t.color}" data-tip-title="Ascesa ${roman(n)} · ${t.name}" data-tip="Hai completato ${n} ${n === 1 ? 'Rinascita' : 'Rinascite'}. Non sei un normale livello 1: porti con te Stelle, Archivio e pietre.">`;
 }
 export const ascText = (state) => { const n = ascCount(state); return n ? `Ascesa ${roman(n)}` : ''; };
+
+// Sezione richiudibile: tocca il titolo per aprirla o chiuderla (lo stato resta anche dopo l'aggiornamento della schermata)
+export function fold(id, title, body, { open = false, note = '' } = {}) {
+  const isOpen = id in ui.fold ? ui.fold[id] : open;
+  return `<section class="fold ${isOpen ? 'open' : ''}"><button type="button" class="fold-head" data-act="fold" data-id="${id}" aria-expanded="${isOpen}"><b>${title}</b>${note ? `<small>${note}</small>` : ''}<span class="fold-ar">${icon('back')}</span></button>${isOpen ? `<div class="fold-body">${body}</div>` : ''}</section>`;
+}
+// Barra di schede (come i segmenti delle missioni)
+export const segBar = (items, cur, act) => `<div class="segm n${items.length}">${items.map(([id, name, ic, badge]) => `<button type="button" class="${cur === id ? 'on' : ''}" data-act="${act}" data-id="${id}">${ic ? icon(ic) : ''} ${name}${badge ? `<i class="seg-badge">${badge}</i>` : ''}</button>`).join('')}</div>`;

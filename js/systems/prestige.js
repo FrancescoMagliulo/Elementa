@@ -1,6 +1,6 @@
 // Rinascita (prestigio) e Stelle (v0.9)
 import { REBIRTH_LEVEL, TREE, TREE_MAP, TREE_MAX, treeCost, mineStartLevel, starFormula, KEEP_PICK } from '../data/prestige.js';
-import { LEVEL_CAP } from './progression.js';
+import { LEVEL_CAP, CAP_PER_ASCENSION, CAP_MAX, levelCapOf } from './progression.js';
 import { emptyAlloc } from '../core/storage.js';
 import { generateItem } from './loot.js';
 import { freshMine } from './mine.js';
@@ -27,7 +27,7 @@ export function rebirthPreview(state) {
   const bossBest = Object.values(state.bossBest || {}).reduce((a, b) => a + b, 0); const portals = Object.values(state.dungeon.cleared || {}).filter((n) => n > 0).length;
   const mythics = allGear(state).filter((i) => i.rarity === 'mitico').length;
   const stars = starFormula({ bossBest, portals, tower: state.tower.best || 0, mythics, count: state.rebirth.count });
-  return { stars, bossBest, portals, tower: state.tower.best || 0, mythics, can: state.player.level >= REBIRTH_LEVEL, reason: state.player.level >= REBIRTH_LEVEL ? '' : `Si sblocca al livello ${REBIRTH_LEVEL}` };
+  return { stars, bossBest, portals, tower: state.tower.best || 0, mythics, can: state.player.level >= levelCapOf(state.player), reason: state.player.level >= levelCapOf(state.player) ? '' : `Si sblocca al livello ${levelCapOf(state.player)}` };
 }
 // Oggetti che si possono scegliere per portarli con te (i Mitici si tengono sempre)
 export const keepCandidates = (state) => allGear(state).filter((i) => i.rarity !== 'mitico');
@@ -40,6 +40,7 @@ export function rebirth(state, pickedIds = [], now = Date.now()) {
   const equipped = {}; const ctx = { sub: p.subclass, lvl: 1 };
   for (const slotId of ['arma', 'armatura', 'stivali', ...(hasShield(p.subclass) ? ['scudo'] : [])]) { const it = generateItem({ ilvl: 1, slotId, rarityId: 'comune', ctx }); it.isNew = false; equipped[slotId] = it; }
   state.rebirth.stars += pv.stars; state.rebirth.total += pv.stars; state.rebirth.count += 1;
+  p.cap = Math.min(CAP_MAX, LEVEL_CAP + CAP_PER_ASCENSION * state.rebirth.count); // il livello massimo sale a ogni Rinascita
   p.level = 1; p.xp = 0; p.gold = 50; p.alloc = emptyAlloc(); p.freePoints = 0; p.freeAllocated = 0; p.statSpent = 0; p.respecFree = true; p.materials = {};
   state.equipped = equipped; state.bag = kept.map((i) => ({ ...i, isNew: false })); state.missions = []; state.forge = { job: null };
   state.bossCd = {}; state.bossKills = {}; state.bossLevel = {}; state.bossBest = {}; state.zoneMax = 1;

@@ -5,7 +5,7 @@ import { fmtNum, fmtDuration } from '../../core/format.js';
 import { ui } from '../uistate.js';
 import { esc } from '../dom.js';
 import { icon, gemIcon } from '../icons.js';
-import { goldChip, matChip } from '../components.js';
+import { goldChip, matChip, fold } from '../components.js';
 const MINERAL = { id: 'minerale', name: 'Minerale grezzo' };
 const hdr = (state) => `<div class="mine-banner" style="background-image:linear-gradient(rgba(10,8,16,.15),rgba(10,8,16,.88)),url(assets/mine/mine.webp)"><h2>Miniera</h2><small>${mineUnlocked(state) ? `Livello ${state.mine.level} di ${MINE_MAX}` : `Si sblocca al livello ${MINE_UNLOCK_LEVEL}`}</small></div>`;
 const stoneChips = (sel, act) => ['casuale', ...STONES.map((s) => s.id)].map((id) => id === 'casuale'
@@ -51,17 +51,16 @@ export function mineScreen(state) {
       ${top ? '<small class="muted">Grado massimo</small>' : `<small class="muted">3 → 1 grado ${s.g + 1} · successo <b>${Math.round(fi.chance * 100)}%</b> · ${fmtNum(fi.cost)} oro · se fallisci perdi le 3 pietre</small>`}</div>
       ${top ? '' : `<div class="stone-btns"><button type="button" class="btn btn-ghost btn-sm" data-act="stone-fuse" data-t="${s.id}" data-g="${s.g}" ${fi.ok ? '' : 'disabled'}>Fondi</button>
         <button type="button" class="btn btn-ghost btn-sm" data-act="stone-fuse-all" data-t="${s.id}" data-g="${s.g}" ${fi.ok ? '' : 'disabled'}>Tutte</button></div>`}</div>`; }).join('');
-  return `${hdr(state)}${digPanel(state)}
-    <section class="card mine-head"><div class="mine-title"><span class="mine-ico">${icon('gem')}</span><div><h3>Filone passivo</h3><small class="muted">${st.perHour} pietre e ${st.mineralPerHour} minerale all’ora (${Math.round(PASSIVE_SHARE * 100)}% della miniera) · fino a ${st.cap.toLocaleString('it-IT', { maximumFractionDigits: 1 })} ore</small></div></div>
+  const passive = `<p class="muted small" style="margin-top:0">${st.perHour} pietre e ${st.mineralPerHour} minerale all’ora (${Math.round(PASSIVE_SHARE * 100)}% della miniera) · fino a ${st.cap.toLocaleString('it-IT', { maximumFractionDigits: 1 })} ore.</p>
       <div class="bar"><i style="width:${Math.min(100, (st.hours / st.cap) * 100).toFixed(1)}%" data-role="mine-bar"></i></div>
       <div class="slot-bottom"><span class="time">${st.full ? 'Pieno: ritira!' : `Pieno tra ${fmtDuration(hoursLeft)}`}</span><span class="muted small">${fmtNum(st.stones)} pietre · ${fmtNum(st.mineral)} minerale</span></div>
       <div class="chips-row" style="margin:8px 0">${stoneChips(m.focus, 'mine-focus')}</div>
-      <button type="button" class="btn btn-primary btn-block" data-act="mine-collect" ${st.stones || st.mineral ? '' : 'disabled'}>${icon('gem')} Ritira ${fmtNum(st.stones)} pietre</button></section>
-    <section class="card"><h4 class="sub" style="margin-top:0">Potenzia la miniera · livello ${m.level}/${MINE_MAX}</h4>
-      ${up.max ? '<p class="muted">La miniera è al livello massimo.</p>' : `<p class="muted small">Livello ${up.to}: più pietre, più successo nelle fusioni, più slot di scavo (livelli ${DIG_SLOT_LEVELS[1]} e ${DIG_SLOT_LEVELS[2]}) e nuove vene (profonda al ${DIG_DEPTHS[1].unlock}, abissale al ${DIG_DEPTHS[2].unlock}).</p>
+      <button type="button" class="btn btn-primary btn-block" data-act="mine-collect" ${st.stones || st.mineral ? '' : 'disabled'}>${icon('gem')} Ritira ${fmtNum(st.stones)} pietre</button>`;
+  const upgrade = up.max ? '<p class="muted">La miniera è al livello massimo.</p>' : `<p class="muted small" style="margin-top:0">Livello ${up.to}: più pietre, più successo nelle fusioni, più slot di scavo (livelli ${DIG_SLOT_LEVELS[1]} e ${DIG_SLOT_LEVELS[2]}) e nuove vene (profonda al ${DIG_DEPTHS[1].unlock}, abissale al ${DIG_DEPTHS[2].unlock}).</p>
         <div class="matrow">${goldChip(state.player.gold, up.gold)}${matChip(MINERAL, m.mineral, up.mineral)}</div>
-        <button type="button" class="btn btn-primary btn-block" data-act="mine-up" ${up.ok ? '' : 'disabled'}>${icon('forge')} Potenzia al livello ${up.to}</button>`}</section>
-    <h2 class="section-title">Pietre <span class="count">${fmtNum(totalStones(state))}</span></h2>
-    <p class="hint" style="margin:0 2px 8px">Fondi 3 pietre uguali in una di grado superiore. Se la fusione fallisce <b>le 3 pietre si perdono</b>: più la miniera è alta, più è probabile che riesca. Le incastoni negli oggetti (tocca un oggetto → Incavi).</p>
-    <section class="card">${rows || '<p class="muted center">Nessuna pietra: avvia uno scavo o ritira il filone.</p>'}</section>`;
+        <button type="button" class="btn btn-primary btn-block" data-act="mine-up" ${up.ok ? '' : 'disabled'}>${icon('forge')} Potenzia al livello ${up.to}</button>`;
+  return `${hdr(state)}${digPanel(state)}
+    ${fold('m-pass', 'Filone passivo', passive, { note: st.stones ? `${fmtNum(st.stones)} da ritirare` : '' })}
+    ${fold('m-up', `Potenzia la miniera · livello ${m.level}/${MINE_MAX}`, upgrade)}
+    ${fold('m-stones', 'Pietre', `<p class="hint" style="margin:0 0 8px">Fondi 3 pietre uguali in una di grado superiore. Se la fusione fallisce <b>le 3 pietre si perdono</b>: più la miniera è alta, più è probabile che riesca. Le incastoni negli oggetti (tocca un oggetto → Incavi).</p>${rows || '<p class="muted center">Nessuna pietra: avvia uno scavo o ritira il filone.</p>'}`, { open: true, note: `${fmtNum(totalStones(state))}` })}`;
 }
