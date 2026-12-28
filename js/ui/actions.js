@@ -11,7 +11,12 @@ import { startMission, claimMission, cancelMission, slotStatus, rescaleMissions,
 import { POSTURES } from '../systems/combat.js';
 import { sellValue } from '../systems/progression.js';
 import { emptyAlloc, availablePoints, sumAlloc, suggestDistribution, addToDraft, respecCost } from '../systems/allocation.js';
+import { canEquip } from '../systems/loot.js';
 import * as F from '../systems/forge.js';
+import * as Feats from '../systems/feats.js';
+import * as Arch from '../systems/archive.js';
+import * as Mnt from '../systems/mounts.js';
+import * as Cmp from '../systems/companions.js';
 import { fmtNum } from '../core/format.js';
 import { ui, freshCreate } from './uistate.js';
 import { openModal, closeModal, closeAllModals, replaceModal, modalDepth, toast, confirmDialog } from './dom.js';
@@ -27,11 +32,14 @@ import { playBattle } from './battle.js';
 const render = (opts) => emit('ui:render', opts);
 let lastFight = null;
 const showModal = (html) => (modalDepth() > 0 ? replaceModal(html) : openModal(html));
+const rewardText = (r) => `+${fmtNum(r.gold || 0)} oro${r.xp ? `, +${fmtNum(r.xp)} XP` : ''}${r.levelUps ? ` · Livello ${getState().player.level}!` : ''}`;
 
 export async function handleClick(act, el) {
   const state = getState(); const id = el.dataset.id;
   switch (act) {
-    case 'tab': ui.tab = el.dataset.tab; hideTooltip(); render({ resetScroll: true }); break;
+    case 'tab':
+      if (ui.tab === el.dataset.tab && ui.tab === 'more') { ui.more = 'menu'; ui.arch = null; }
+      ui.tab = el.dataset.tab; hideTooltip(); render({ resetScroll: true }); break;
     case 'close-modal': closeModal(); break;
     case 'update-now': applyUpdate(); break;
     case 'check-update': {
@@ -52,7 +60,7 @@ export async function handleClick(act, el) {
       const c = ui.create;
       if (!NAME_RE.test(c.name.trim()) || !c.element || !c.subclass || !c.look) return;
       createCharacter({ name: c.name.trim(), element: c.element, subclass: c.subclass, look: c.look, aura: c.aura, title: c.title });
-      ui.create = freshCreate(); ui.draft = emptyAlloc(); ui.tab = 'hero';
+      ui.create = freshCreate(); ui.draft = emptyAlloc(); ui.tab = 'hero'; ui.more = 'menu'; ui.arch = null;
       render({ resetScroll: true }); toast('Il tuo viaggio ha inizio!', 'good'); break;
     }
     // ---------- personalizzazione ----------
@@ -102,12 +110,14 @@ export async function handleClick(act, el) {
       showModal(itemModalHtml(getState(), found.item, found.where)); break;
     }
     case 'equip': {
-      let name = '';
+      let name = ''; let denied = false;
       mutate((s) => {
         const idx = s.bag.findIndex((i) => i.id === id); if (idx < 0) return;
-        const item = s.bag[idx]; const old = s.equipped[item.slot];
+        const item = s.bag[idx]; if (!canEquip(s, item)) { denied = true; return; }
+        const old = s.equipped[item.slot];
         s.bag.splice(idx, 1); if (old) s.bag.push(old); s.equipped[item.slot] = item; name = item.name;
       });
+      if (denied) { toast('Questo equipaggiamento è di un’altra sottoclasse.', 'bad'); break; }
       closeAllModals(); if (name) toast(`${name} equipaggiato`, 'good'); break;
     }
     case 'unequip': {
@@ -149,7 +159,7 @@ export async function handleClick(act, el) {
       const res = mutate((s) => claimMission(s, id, Date.now(), session.start));
       if (!res) break;
       lastFight = res.fight;
-      if (res.cycles === 1 && res.fight) await playBattle(res.fight);   // un solo ciclo: guardi subito lo scontro
+      if (res.cycles === 1 && res.fight) await playBattle(res.fight);
       openModal(claimResultHtml(res)); break;
     }
     case 'replay-last': if (lastFight) await playBattle(lastFight); break;
@@ -162,7 +172,8 @@ export async function handleClick(act, el) {
       const ok = await confirmDialog({ title: 'Annullare la missione?', text: 'Perderai i progressi e le ricompense di questa missione.', confirmLabel: 'Annulla missione', danger: true });
       if (ok) mutate((s) => cancelMission(s, id)); break;
     }
-    case 'finish-all': mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); if (s.forge.job) s.forge.job.start = Date.now() - s.forge.job.dur; }); toast('Missioni e forgia completate!', 'good'); break;
+    case 'finish-all': mutate((s) => { s.missions.forEach((m) => { m.start = Date.now() - m.dur; }); if (s.forge.job) s.forge.job.start = Date.now() - s.forge.job.dur;
+      Object.values(s.mounts.owned).forEach((m) => { if (m.stage === 0) m.hatchStart = Date.now() - m.dur; }); }); toast('Missioni, forgia e uova completate!', 'good'); break;
     // ---------- forgia ----------
     case 'craft-zone': ui.craft.zone = Number(el.dataset.zone); render(); break;
     case 'craft-slot': ui.craft.slot = el.dataset.slot; render(); break;
@@ -214,6 +225,22 @@ export async function handleClick(act, el) {
       const r = mutate((s) => F.dismantle(s, [id])); ui.fuse.sel = ui.fuse.sel.filter((x) => x !== id);
       closeAllModals(); toast(r.count ? 'Smantellato: materiali ottenuti' : 'Impossibile smantellare', r.count ? 'good' : 'bad'); break;
     }
+    // ---------- Altro: navigazione, imprese, archivio, cavalcature, compagni ----------
+    case 'more-go': ui.more = el.dataset.to; ui.arch = null; hideTooltip(); render({ resetScroll: true }); break;
+    case 'goto-team': ui.tab = 'more'; ui.more = 'team'; render({ resetScroll: true }); break;
+    case 'claim-daily': { const r = mutate((s) => Feats.claimDaily(s, Number(el.dataset.i))); if (r.error) toast(r.error, 'bad'); else toast(rewardText(r), 'good'); break; }
+    case 'claim-daily-bonus': { const r = mutate((s) => Feats.claimDailyBonus(s)); if (r.error) toast(r.error, 'bad'); else toast(`Bonus giornaliero! ${rewardText(r)}`, 'good'); break; }
+    case 'claim-ach': { const r = mutate((s) => Feats.claimAch(s, id)); if (r.error) toast(r.error, 'bad'); else toast(`Impresa, grado ${r.tier}! ${rewardText(r)}`, 'good'); break; }
+    case 'arch-open': ui.arch = id; render({ resetScroll: true }); break;
+    case 'arch-back': ui.arch = null; render({ resetScroll: true }); break;
+    case 'arch-claim': { const r = mutate((s) => Arch.claimStep(s, id)); if (r.error) toast(r.error, 'bad'); else toast(`Gradino ${r.step}: +${fmtNum(r.xp)} XP${r.levelUps ? ` · Livello ${getState().player.level}!` : ''}`, 'good'); break; }
+    case 'egg-claim': { const r = mutate((s) => Mnt.claimFirstEgg(s)); if (r.error) toast(r.error, 'bad'); else toast('Hai ricevuto un uovo!', 'good'); break; }
+    case 'egg-hatch': { const r = mutate((s) => Mnt.hatch(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('L’uovo si è schiuso!', 'good'); break; }
+    case 'mount-evolve': { const r = mutate((s) => Mnt.evolve(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('La tua cavalcatura si è evoluta!', 'good'); break; }
+    case 'mount-use': mutate((s) => Mnt.setActiveMount(s, el.dataset.el)); break;
+    case 'mount-buy': { const r = mutate((s) => Mnt.buyEgg(s, el.dataset.el)); if (r.error) toast(r.error, 'bad'); else toast('Nuovo uovo acquistato!', 'good'); break; }
+    case 'comp-recruit': { const r = mutate((s) => Cmp.recruit(s, el.dataset.sub)); if (r.error) toast(r.error, 'bad'); else toast('Nuovo compagno reclutato!', 'good'); break; }
+    case 'comp-toggle': { const r = mutate((s) => Cmp.toggleActive(s, el.dataset.sub)); if (r.error) toast(r.error, 'bad'); break; }
     // ---------- altro ----------
     case 'export': {
       const blob = new Blob([exportSave(state)], { type: 'application/json' }); const a = document.createElement('a');
@@ -222,7 +249,7 @@ export async function handleClick(act, el) {
     }
     case 'reset': {
       const ok = await confirmDialog({ title: 'Cancellare tutto?', text: 'Il personaggio e tutti i progressi su questo dispositivo andranno persi.', confirmLabel: 'Cancella tutto', danger: true });
-      if (ok) { resetGame(); ui.tab = 'hero'; ui.draft = emptyAlloc(); render({ resetScroll: true }); } break;
+      if (ok) { resetGame(); ui.tab = 'hero'; ui.more = 'menu'; ui.arch = null; ui.draft = emptyAlloc(); render({ resetScroll: true }); } break;
     }
     default: break;
   }
@@ -239,7 +266,7 @@ export function handleChange(kind, el) {
     case 'timescale': {
       const next = Number(el.value) || 1;
       mutate((s) => { const prev = s.settings.timeScale || 1; rescaleMissions(s, prev, next); s.settings.timeScale = next; });
-      toast(next === 1 ? 'Velocità normale' : `Velocità ×${next}: vale anche per missioni, forgia e boss in corso`, 'good'); break;
+      toast(next === 1 ? 'Velocità normale' : `Velocità ×${next}: vale anche per missioni, forgia, uova e boss in corso`, 'good'); break;
     }
     case 'create-title': ui.create.title = el.value; render(); break;
     case 'create-name': render(); break;

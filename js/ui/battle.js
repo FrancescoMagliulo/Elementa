@@ -1,9 +1,12 @@
-// Replay animato di uno scontro. Riceve l'elenco di eventi prodotto da systems/combat.js e lo riproduce a schermo intero.
-// playBattle(fight) -> Promise che si risolve quando il giocatore preme "Continua".
+// Replay animato di uno scontro. Riceve gli eventi prodotto da systems/combat.js e li riproduce a schermo intero:
+// ogni abilità ha il suo effetto (ui/fx.js), l'arma si vede in mano all'eroe e i compagni subentrano quando l'eroe cade.
 import { esc } from './dom.js';
 import { elementIcon } from './icons.js';
-import { lookArt } from '../data/appearance.js';
+import { figureHtml } from './components.js';
 import { ZONE_MAP } from '../data/missions.js';
+import { ELEMENTS } from '../data/elements.js';
+import { SUBCLASSES } from '../data/classes.js';
+import { setFxLayer, setFxSpeed, playFx, hitSparks, shakeScreen } from './fx.js';
 
 let root = null;
 export function closeBattle() {
@@ -12,21 +15,22 @@ export function closeBattle() {
   if (!m || m.hidden) document.body.classList.remove('modal-open');
 }
 const fmt = (n) => Math.round(n).toLocaleString('it-IT');
+const isHeroSide = (id) => id[0] !== 'e';
 
 export function playBattle(f) {
   return new Promise((resolve) => {
     closeBattle();
-    const zone = ZONE_MAP[f.zoneId]; const meta = {}; const maxHp = {};
-    [f.hero, ...f.enemies].forEach((u) => { meta[u.id] = u; maxHp[u.id] = u.maxHp; });
+    const zone = ZONE_MAP[f.zoneId]; const meta = {};
+    [f.hero, ...(f.companions || []), ...f.enemies].forEach((u) => { meta[u.id] = u; });
     root = document.createElement('div'); root.id = 'battle'; root.className = 'battle';
-    root.style.setProperty('--z1', zone.colors[0]); root.style.setProperty('--z2', zone.colors[1]);
-    root.style.setProperty('--aura', f.hero.aura || '#d4a94f');
+    root.style.setProperty('--z1', zone.colors[0]); root.style.setProperty('--z2', zone.colors[1]); root.style.setProperty('--aura', f.hero.aura || '#d4a94f');
     const enemies = f.enemies.map((e) => `
       <div class="bu enemy k-${e.kind}" data-u="${e.id}">
         ${e.kind === 'boss' ? '<span class="bu-badge boss">BOSS</span>' : e.kind === 'elite' ? '<span class="bu-badge elite">ÉLITE</span>' : ''}
         <div class="bu-art"><img src="${e.img}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg')"><span class="fb el-${e.element}">${elementIcon(e.element)}</span></div>
         <div class="bu-name"><span class="el-${e.element}">${elementIcon(e.element)}</span>${esc(e.name)} <small>Liv. ${e.lvl}</small></div>
         <div class="hp"><i></i><em class="sh"></em><b>${fmt(e.maxHp)}/${fmt(e.maxHp)}</b></div><div class="fx"></div></div>`).join('');
+    const subName = SUBCLASSES[f.hero.sub] ? SUBCLASSES[f.hero.sub].name : '';
     root.innerHTML = `
       <div class="b-top"><div class="b-title">${esc(f.title)}</div>
         <div class="b-ctl"><button type="button" data-b="1" class="on">×1</button><button type="button" data-b="2">×2</button><button type="button" data-b="4">×4</button>
@@ -34,79 +38,103 @@ export function playBattle(f) {
       <div class="b-field">
         <div class="b-enemies n${f.enemies.length}">${enemies}</div>
         <div class="b-vs">⚔</div>
-        <div class="bu hero" data-u="p"><div class="bu-art hero-art"><img src="${lookArt(f.hero.look)}" alt="" draggable="false"></div>
-          <div class="bu-name"><span class="el-${f.hero.element}">${elementIcon(f.hero.element)}</span>${esc(f.hero.name)} <small>Liv. ${f.hero.lvl}</small></div>
+        <div class="bu hero" data-u="p"><div class="bu-art hero-art">${figureHtml({ look: f.hero.look, tier: f.hero.tier, weapon: f.hero.weapon, shield: f.hero.shield })}</div>
+          ${f.hero.mount ? `<img class="bu-mount" src="${f.hero.mount.img}" alt="" draggable="false" onerror="this.remove()">` : ''}
+          <div class="bu-name"><span class="el-${f.hero.element}">${elementIcon(f.hero.element)}</span><span class="hn">${esc(f.hero.name)}</span> <small class="hl">Liv. ${f.hero.lvl} · ${esc(subName)}</small></div>
           <div class="hp hero-hp"><i></i><em class="sh"></em><b>${fmt(f.hero.maxHp)}/${fmt(f.hero.maxHp)}</b></div><div class="fx"></div></div>
       </div>
-      <div class="b-log" aria-live="polite"></div><div class="b-end" hidden></div>`;
+      <div class="b-log" aria-live="polite"></div><div class="b-end" hidden></div><div class="b-fxl"></div>`;
     document.body.appendChild(root); document.body.classList.add('modal-open');
+    setFxLayer(root.querySelector('.b-fxl'));
 
-    const S = { speed: 1, skipped: false, cancel: null };
-    const $u = (id) => root && root.querySelector(`[data-u="${id}"]`);
+    const S = { speed: 1, skipped: false, cancel: null, cur: 'p' };
+    setFxSpeed(1);
+    const $u = (id) => root && root.querySelector(`[data-u="${isHeroSide(id) ? 'p' : id}"]`);
+    const art = (id) => { const u = $u(id); return u && (u.querySelector('.bu-art') || u); };
     const sleep = (ms) => new Promise((r) => { if (S.skipped) return r(); const t = setTimeout(r, ms / S.speed); S.cancel = () => { clearTimeout(t); r(); }; });
     const logEl = root.querySelector('.b-log');
     const log = (html, cls = '') => { const d = document.createElement('div'); d.className = `ln ${cls}`; d.innerHTML = html; logEl.appendChild(d); while (logEl.children.length > 40) logEl.firstChild.remove(); logEl.scrollTop = logEl.scrollHeight; };
-    const nm = (id) => `<b class="${id === 'p' ? 'me' : 'foe'}">${esc(meta[id].name)}</b>`;
-    const float = (id, text, cls) => { const u = $u(id); if (!u) return; const s = document.createElement('span'); s.className = `fl ${cls}`; s.textContent = text; s.style.setProperty('--dx', `${Math.round(Math.random() * 36 - 18)}px`); u.querySelector('.fx').appendChild(s); setTimeout(() => s.remove(), 1200); };
+    const nm = (id) => `<b class="${isHeroSide(id) ? 'me' : 'foe'}">${esc(meta[id].name)}</b>`;
+    const float = (id, text, cls) => { const u = $u(id); if (!u || S.skipped) return; const s = document.createElement('span'); s.className = `fl ${cls}`; s.textContent = text; s.style.setProperty('--dx', `${Math.round(Math.random() * 36 - 18)}px`); u.querySelector('.fx').appendChild(s); setTimeout(() => s.remove(), 1200); };
     const flash = (id, cls, ms = 400) => { const u = $u(id); if (!u) return; u.classList.remove(cls); void u.offsetWidth; u.classList.add(cls); setTimeout(() => u && u.classList.remove(cls), ms); };
-    const applyHp = (ev, instant) => {
+    function applyHp(ev) {
       for (const id of Object.keys(ev.hp)) {
-        const u = $u(id); if (!u) continue; const m = maxHp[id];
-        u.querySelector('.hp i').style.width = `${Math.max(0, (100 * ev.hp[id]) / m)}%`;
-        u.querySelector('.hp b').textContent = `${fmt(ev.hp[id])}/${fmt(m)}`;
-        u.querySelector('.hp .sh').style.width = ev.sh[id] > 0 ? `${Math.min(100, (100 * ev.sh[id]) / m)}%` : '0';
-        if (ev.hp[id] <= 0) u.classList.add('dead'); else if (instant) u.classList.remove('dead');
+        if (isHeroSide(id)) continue;
+        const u = $u(id); if (!u) continue; const m = meta[id].maxHp;
+        u.querySelector('.hp i').style.width = `${Math.max(0, (100 * ev.hp[id]) / m)}%`; u.querySelector('.hp b').textContent = `${fmt(ev.hp[id])}/${fmt(m)}`;
+        u.querySelector('.hp .sh').style.width = '0'; if (ev.hp[id] <= 0) u.classList.add('dead');
       }
-    };
-    const abilPop = (id, text) => { const u = $u(id); if (!u) return; const s = document.createElement('span'); s.className = 'fl abil'; s.textContent = text; u.querySelector('.fx').appendChild(s); setTimeout(() => s.remove(), 1400); };
+      const h = $u('p'); const cur = ev.cur; const m = meta[cur].maxHp;
+      h.querySelector('.hp i').style.width = `${Math.max(0, (100 * ev.hp[cur]) / m)}%`; h.querySelector('.hp b').textContent = `${fmt(ev.hp[cur])}/${fmt(m)}`;
+      h.querySelector('.hp .sh').style.width = ev.sh[cur] > 0 ? `${Math.min(100, (100 * ev.sh[cur]) / m)}%` : '0';
+      h.classList.toggle('dead', ev.hp[cur] <= 0);
+      for (const id of Object.keys(ev.sh)) if (!isHeroSide(id)) continue;
+    }
+    function setHero(id, instant) {
+      if (S.cur === id) return; S.cur = id; const c = meta[id]; const h = $u('p');
+      h.querySelector('.hero-art').innerHTML = figureHtml({ look: c.look, tier: 1, weapon: null });
+      const mt = h.querySelector('.bu-mount'); if (mt) mt.style.display = c.companion ? 'none' : '';
+      h.querySelector('.hn').textContent = c.name; h.querySelector('.hl').textContent = `Liv. ${c.lvl} · ${SUBCLASSES[c.sub] ? SUBCLASSES[c.sub].name : ''}`;
+      h.classList.add('companion'); h.classList.remove('dead');
+    }
+    const abilPop = (id, text) => { const u = $u(id); if (!u || S.skipped) return; const s = document.createElement('span'); s.className = 'fl abil'; s.textContent = text; u.querySelector('.fx').appendChild(s); setTimeout(() => s.remove(), 1400); };
+    const swing = (id) => { const w = $u(id) && $u(id).querySelector('.wpn'); if (w && w.animate && !S.skipped) w.animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(-78deg) translate(-8%,-8%)' }, { transform: 'rotate(-8deg)' }], { duration: 340 / S.speed }); };
+    const elColor = (el) => ({ aria: '#cfe3ff', terra: '#d9c27a', acqua: '#7fd8f5' }[el] || '#ffe3a0');
 
     async function play(ev) {
       switch (ev.k) {
-        case 'start': applyHp(ev, true); break;
-        case 'hit': {
-          if (ev.abil) { abilPop(ev.a, ev.abil); log(`${nm(ev.a)} usa <i>${esc(ev.abil)}</i>`, 'abil'); await sleep(380); }
-          flash(ev.a, ev.a === 'p' ? 'lunge-up' : 'lunge-down', 380); await sleep(200);
-          flash(ev.t, 'hurt', 320);
-          float(ev.t, `-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : ev.t === 'p' ? 'dmg-me' : 'dmg');
-          applyHp(ev);
-          log(`${nm(ev.a)} colpisce ${nm(ev.t)}: <b>-${fmt(ev.d)}</b>${ev.crit ? ' <u>critico!</u>' : ''}${ev.lucky ? ' <u>fortuna!</u>' : ''}${ev.em > 1 ? ' <span class="adv">vantaggio elementale</span>' : ev.em < 1 ? ' <span class="res">resistito</span>' : ''}${ev.abs ? ' <span class="res">(scudo)</span>' : ''}${ev.kill ? ` — <b>${esc(meta[ev.t].name)} cade</b>` : ''}`, ev.t === 'p' ? 'in' : 'out');
-          await sleep(ev.kill ? 520 : 330); break;
+        case 'start': applyHp(ev); break;
+        case 'cast': {
+          abilPop(ev.a, ev.abil); log(`${nm(ev.a)} usa <i>${esc(ev.abil)}</i>`, 'abil');
+          const ms = playFx(ev.fx, art(ev.a), ev.tg.map((t) => art(t)));
+          await sleep(Math.min(ms * 0.5, 620)); break;
         }
-        case 'miss': flash(ev.t, 'dodge', 360); float(ev.t, 'Schivata', 'miss'); log(`${nm(ev.t)} schiva ${ev.abil ? esc(ev.abil) : 'l’attacco'} di ${nm(ev.a)}`, 'miss'); await sleep(360); break;
-        case 'heal': applyHp(ev); float('p', `+${fmt(ev.amt)}`, 'heal'); log(`${nm('p')} recupera <b>${fmt(ev.amt)}</b> PV${ev.abil ? ` (${esc(ev.abil)})` : ''}`, 'heal'); await sleep(420); break;
-        case 'shield': applyHp(ev); if (ev.abil) abilPop('p', ev.abil); float('p', `Scudo ${fmt(ev.amt)}`, 'shield'); log(`${nm('p')} alza uno scudo da ${fmt(ev.amt)}`, 'heal'); await sleep(420); break;
-        case 'buff': if (ev.abil) abilPop('p', ev.abil); float('p', ev.text, 'buff'); log(`${nm('p')}: ${esc(ev.text)}`, 'heal'); await sleep(400); break;
-        case 'status': float(ev.t, ev.text, 'status'); log(`${nm(ev.t)}: ${esc(ev.text)}`, 'status'); await sleep(280); break;
-        case 'skip': float(ev.a, 'Stordito', 'status'); log(`${nm(ev.a)} salta il turno`, 'status'); await sleep(300); break;
+        case 'hit': {
+          const heroSide = isHeroSide(ev.a);
+          if (ev.basic || ev.heavy) { flash(ev.a, heroSide ? 'lunge-up' : 'lunge-down', 380); if (heroSide) swing(ev.a); await sleep(190); }
+          flash(ev.t, 'hurt', 320);
+          if (!S.skipped) hitSparks(art(ev.t), ev.crit ? '#ffd45a' : elColor(meta[ev.a].element), ev.crit);
+          if (ev.crit) shakeScreen(5, 260);
+          float(ev.t, `${ev.blocked ? '🛡 ' : ''}-${fmt(ev.d)}${ev.crit ? '!' : ''}${ev.em > 1 ? ' ▲' : ev.em < 1 ? ' ▼' : ''}`, ev.crit ? 'crit' : ev.lucky ? 'lucky' : isHeroSide(ev.t) ? 'dmg-me' : 'dmg');
+          applyHp(ev);
+          log(`${nm(ev.a)} colpisce ${nm(ev.t)}: <b>-${fmt(ev.d)}</b>${ev.crit ? ' <u>critico!</u>' : ''}${ev.lucky ? ' <u>fortuna!</u>' : ''}${ev.em > 1 ? ' <span class="adv">vantaggio elementale</span>' : ev.em < 1 ? ' <span class="res">resistito</span>' : ''}${ev.blocked ? ' <span class="res">(bloccato)</span>' : ''}${ev.abs ? ' <span class="res">(scudo)</span>' : ''}${ev.kill ? ` — <b>${esc(meta[ev.t].name)} cade</b>` : ''}`, isHeroSide(ev.t) ? 'in' : 'out');
+          if (ev.kill && !isHeroSide(ev.t)) { const u = $u(ev.t); if (u) u.classList.add('ko'); }
+          await sleep(ev.kill ? 560 : (ev.basic || ev.heavy ? 300 : 230)); break;
+        }
+        case 'miss': flash(ev.t, 'dodge', 360); float(ev.t, 'Schivata', 'miss'); log(`${nm(ev.t)} schiva l’attacco di ${nm(ev.a)}`, 'miss'); await sleep(340); break;
+        case 'heal': applyHp(ev); float(ev.a, `+${fmt(ev.amt)}`, 'heal'); log(`${nm(ev.a)} recupera <b>${fmt(ev.amt)}</b> PV${ev.abil ? ` (${esc(ev.abil)})` : ''}`, 'heal'); await sleep(300); break;
+        case 'shield': applyHp(ev); float(ev.a, `Scudo ${fmt(ev.amt)}`, 'shield'); log(`${nm(ev.a)} alza uno scudo da ${fmt(ev.amt)}`, 'heal'); await sleep(300); break;
+        case 'buff': float(ev.a, ev.text, 'buff'); log(`${nm(ev.a)}: ${esc(ev.text)}`, 'heal'); await sleep(260); break;
+        case 'status': float(ev.t, ev.text, 'status'); log(`${nm(ev.t)}: ${esc(ev.text)}`, 'status'); await sleep(220); break;
+        case 'skip': float(ev.a, 'Stordito', 'status'); log(`${nm(ev.a)} salta il turno`, 'status'); await sleep(260); break;
+        case 'swap': {
+          log(`<b class="me">${esc(meta[ev.from].name)}</b> cade! <b class="me">${esc(meta[ev.to].name)}</b> subentra e continua lo scontro`, 'abil');
+          const h = $u('p'); if (h) h.classList.add('swapping'); const banner = document.createElement('div'); banner.className = 'b-banner'; banner.textContent = `${meta[ev.to].name} subentra!`; root.appendChild(banner); setTimeout(() => banner.remove(), 1600 / S.speed);
+          await sleep(550); setHero(ev.to); if (h) h.classList.remove('swapping'); applyHp(ev); await sleep(500); break;
+        }
         default: break;
       }
     }
     function finish(last) {
-      applyHp(last); S.skipped = true;
-      const win = f.win;
-      const end = root.querySelector('.b-end'); end.hidden = false;
+      S.skipped = true; if (last) { setHero(last.cur); applyHp(last); }
+      const win = f.win; const end = root.querySelector('.b-end'); end.hidden = false;
       end.innerHTML = `<div class="b-result ${win ? 'win' : 'lose'}">${win ? 'VITTORIA' : 'SCONFITTA'}</div>
-        <p class="b-sub">${win ? (f.kind === 'boss' ? 'Il boss è caduto!' : 'Il nemico è sconfitto.') : (f.kind === 'boss' ? 'Il boss resiste. Rafforza il tuo eroe e riprova.' : 'Ricompense ridotte: potenzia il tuo equipaggiamento.')}</p>
+        <p class="b-sub">${win ? (f.kind === 'boss' ? 'Il boss è caduto!' : 'I nemici sono sconfitti.') : (f.kind === 'boss' ? 'Il boss resiste. Rafforza il tuo eroe e riprova.' : 'Ricompense ridotte: potenzia il tuo equipaggiamento.')}</p>
         <button type="button" class="btn btn-primary btn-lg" data-b="done">Continua</button>`;
       root.querySelector('.b-ctl').hidden = true;
     }
     root.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-b]'); if (!b) return; e.stopPropagation();
-      const v = b.dataset.b;
+      const b = e.target.closest('[data-b]'); if (!b) return; e.stopPropagation(); const v = b.dataset.b;
       if (v === 'done') { closeBattle(); resolve(); return; }
       if (v === 'skip') { S.skipped = true; if (S.cancel) S.cancel(); return; }
-      S.speed = Number(v) || 1; root.querySelectorAll('.b-ctl button[data-b]').forEach((x) => x.classList.toggle('on', x.dataset.b === v));
+      S.speed = Number(v) || 1; setFxSpeed(S.speed); root.querySelectorAll('.b-ctl button[data-b]').forEach((x) => x.classList.toggle('on', x.dataset.b === v));
     });
     (async () => {
       await sleep(550);
-      for (const ev of f.events) {
-        if (S.skipped) break;
-        if (ev.k === 'end') break;
-        await play(ev);
-      }
+      for (const ev of f.events) { if (S.skipped) break; if (ev.k === 'end') break; await play(ev); }
       if (!root) return;
-      const last = f.events[f.events.length - 1];
-      if (S.skipped && last) { log('— scontro riassunto —', 'status'); }
+      const last = [...f.events].reverse().find((e) => e.hp);
+      if (S.skipped && last) log('— scontro riassunto —', 'status');
       await new Promise((r) => setTimeout(r, S.skipped ? 0 : 250));
       if (root) finish(last);
     })();

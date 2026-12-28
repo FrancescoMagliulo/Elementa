@@ -1,5 +1,6 @@
 // Aspetto dell'eroe. Per aggiungere un aspetto: metti le immagini in assets/characters/ (<id>.webp e <id>_face.webp)
-// e aggiungi una riga a LOOKS.
+// e aggiungi una riga a LOOKS. Le versioni a livelli (base/avanzata/epica) vanno in assets/characters/<id>_t2.webp e <id>_t3.webp
+// e il loro id va aggiunto a TIER_ART.
 import { ELEMENTS } from './elements.js';
 export const LOOKS = [
   { id: 'aria_m', element: 'aria', label: 'Araldo della Tempesta', gender: 'Maschile' },
@@ -20,7 +21,8 @@ export const LOOKS = [
 ];
 export const LOOK_MAP = Object.fromEntries(LOOKS.map((l) => [l.id, l]));
 export const looksOf = (elementId) => LOOKS.filter((l) => l.element === elementId);
-export const lookArt = (id) => `assets/characters/${id}.webp`;
+export const TIER_ART = new Set(); // look che hanno già le versioni illustrate t2/t3
+export const lookArt = (id, tier = 1) => (tier > 1 && TIER_ART.has(id) ? `assets/characters/${id}_t${tier}.webp` : `assets/characters/${id}.webp`);
 export const lookFace = (id) => `assets/characters/${id}_face.webp`;
 export const AURAS = [
   { id: 'element', name: 'Elementale', color: null }, { id: 'oro', name: 'Oro antico', color: '#f0cf7e' },
@@ -35,6 +37,4 @@ export function auraColor(player) {
   const a = AURA_MAP[player.aura];
   return (a && a.color) || ELEMENTS[player.element].glow;
 }
-export function lookOf(player) {
-  return LOOK_MAP[player.look] || LOOK_MAP[`${player.element}_m`] || LOOKS[0];
-}
+export function lookOf(player) { return LOOK_MAP[player.look] || LOOK_MAP[`${player.element}_m`] || LOOKS[0]; }

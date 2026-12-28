@@ -1,5 +1,6 @@
 // Dati dell'equipaggiamento: slot, rarità, affissi, nomi.
-// ATTENZIONE: l'ordine dei nomi in "names" corrisponde alle immagini assets/items/<slot>_<numero>.webp
+// Arma, armatura e scudo sono unici per sottoclasse (vedi data/gear.js). I nomi qui sotto servono ai pezzi condivisi
+// e agli oggetti dei vecchi salvataggi; l'ordine corrisponde alle immagini assets/items/<slot>_<numero>.webp
 export const STAT_LABEL = { VIT: 'Vita', ATK: 'Attacco', DEF: 'Difesa', VEL: 'Velocità', CRT: 'Critico', CRD: 'Danno critico', SCH: 'Schivata', FOR: 'Fortuna' };
 export const STAT_ORDER = ['VIT', 'ATK', 'DEF', 'VEL', 'CRT', 'CRD', 'SCH', 'FOR'];
 export const PCT_STAT_KEYS = ['CRT', 'CRD', 'SCH', 'FOR'];
@@ -13,8 +14,11 @@ export const SLOTS = [
   { id: 'amuleto', name: 'Amuleto', weight: 1, base: { FOR: 3, CRD: 4, VIT: 10 }, names: ['Amuleto', 'Talismano', 'Ciondolo', 'Medaglione'] },
   { id: 'anello', name: 'Anello', weight: 1, base: { ATK: 4, CRT: 1.5, FOR: 2 }, names: ['Anello', 'Sigillo', 'Fascia', 'Anello-Runa'] },
   { id: 'reliquia', name: 'Reliquia', weight: 0.5, base: { VIT: 15, ATK: 3 }, names: ['Reliquia', 'Idolo', 'Sfera', 'Frammento', 'Totem', 'Calice'] },
+  { id: 'scudo', name: 'Scudo', weight: 0.8, base: { VIT: 14, DEF: 6 }, names: ['Scudo'], shieldOnly: true },
 ];
 export const SLOT_MAP = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
+// Gli slot che un eroe può avere (lo scudo solo per le sottoclassi che lo usano)
+export const slotsFor = (hasShieldFlag) => SLOTS.filter((s) => !s.shieldOnly || hasShieldFlag);
 export const RARITIES = [
   { id: 'comune', name: 'Comune', color: '#9aa0a6', mult: 1.0, affixes: 0, weight: 60, unique: false },
   { id: 'non_comune', name: 'Non comune', color: '#4ade80', mult: 1.15, affixes: 1, weight: 25, unique: false },
@@ -44,3 +48,11 @@ export const EPITHETS = ['dei Dimenticati', 'del Crepuscolo', 'della Cenere', 'd
   'della Vedova', 'dell’Eclissi', 'del Corvo', 'della Nebbia', 'dei Caduti', 'del Lupo Grigio', 'della Brace', 'della Marea', 'del Silenzio'];
 export const EPITHETS_EPIC = ['del Re Spezzato', 'dell’Ultimo Giuramento', 'della Notte Eterna', 'del Drago Cieco',
   'dell’Eclissi Rossa', 'del Sovrano Sommerso', 'dei Mille Sussurri', 'della Fine dei Tempi'];
+// Indice del nome di un oggetto nella lista dei nomi dello slot (serve per le immagini e per l'Archivio)
+export function itemNameIndex(item) {
+  const slot = SLOT_MAP[item.slot]; if (!slot) return -1;
+  let idx = -1; let best = 0;
+  slot.names.forEach((n, i) => { if (item.name.startsWith(n) && n.length > best) { idx = i; best = n.length; } });
+  if (idx < 0 && item.slot === 'arma' && item.name.startsWith('Lama')) idx = 0; // vecchio nome (salvataggi v0.1)
+  return idx;
+}

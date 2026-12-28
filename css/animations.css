@@ -8,3 +8,4 @@
 .slot.ready .time{animation:blink 1.6s ease-in-out infinite} @keyframes blink{50%{opacity:.55}}
 @keyframes fade{from{opacity:0}to{opacity:1}} @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes toastIn{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}} @keyframes shine{to{background-position:-200% 0}}
+@keyframes spinSlow{to{transform:rotate(360deg)}} @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}

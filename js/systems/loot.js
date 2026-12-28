@@ -1,6 +1,9 @@
-// Generazione degli oggetti e dei tiri di loot
-import { SLOTS, RARITIES, RARITY_MAP, AFFIX_DEFS, UNIQUE_EFFECTS, EPITHETS, EPITHETS_EPIC, PCT_STAT_KEYS } from '../data/items.js';
+// Generazione degli oggetti e dei tiri di loot. Arma, armatura e scudo sono unici per sottoclasse (data/gear.js):
+// fino al livello 30 cade solo equipaggiamento della TUA sottoclasse; dopo ne può cadere anche di altre (per l'Archivio e gli scambi di gilda).
+import { SLOTS, slotsFor, RARITIES, RARITY_MAP, AFFIX_DEFS, UNIQUE_EFFECTS, EPITHETS, EPITHETS_EPIC, PCT_STAT_KEYS } from '../data/items.js';
 import { ELEMENT_IDS } from '../data/elements.js';
+import { SUBCLASSES, SUB_IDS } from '../data/classes.js';
+import { UNIQUE_SLOTS, OPEN_LEVEL, OTHER_SUB_CHANCE, SHIELD_SUBS, hasShield, tierOfLevel, gearName } from '../data/gear.js';
 import { ITEM_DROP_CHANCE } from '../data/missions.js';
 import { rand, randInt, randRange, chance, pick, pickWeighted, sample, uid } from '../core/rng.js';
 import { round1 } from '../core/format.js';
@@ -26,10 +29,23 @@ export function makeAffix(key, ilvl) {
   if (key === 'elemDmg') a.element = pick(ELEMENT_IDS);
   return a;
 }
-export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, rarityId = null } = {}) {
+// ctx = { sub: sottoclasse del giocatore, lvl: livello del giocatore }
+export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, rarityId = null, ctx = null } = {}) {
   const rarity = rarityId ? RARITY_MAP[rarityId] : pickRarity(luck, minRarity);
-  const slot = slotId ? SLOTS.find((s) => s.id === slotId) : pickWeighted(SLOTS, (s) => s.weight);
-  const element = slot.id === 'reliquia' || chance(0.35) ? pick(ELEMENT_IDS) : null;
+  const ownSub = ctx && ctx.sub;
+  const pool = slotsFor(ownSub && hasShield(ownSub));
+  const slot = slotId ? SLOTS.find((s) => s.id === slotId) : pickWeighted(pool, (s) => s.weight);
+  let sub = null;
+  if (ownSub && UNIQUE_SLOTS.includes(slot.id)) {
+    sub = ownSub;
+    if ((ctx.lvl || 1) >= OPEN_LEVEL && chance(OTHER_SUB_CHANCE)) {
+      const others = (slot.id === 'scudo' ? SHIELD_SUBS : SUB_IDS).filter((s) => s !== ownSub);
+      if (others.length) sub = pick(others);
+    }
+    if (slot.id === 'scudo' && !hasShield(sub)) sub = hasShield(ownSub) ? ownSub : pick(SHIELD_SUBS);
+  } else if (slot.id === 'scudo') sub = pick(SHIELD_SUBS);
+  const tier = tierOfLevel(ilvl);
+  const element = slot.id === 'reliquia' ? pick(ELEMENT_IDS) : sub ? (chance(0.5) ? SUBCLASSES[sub].element : null) : chance(0.35) ? pick(ELEMENT_IDS) : null;
   const stats = {};
   for (const [stat, base] of Object.entries(slot.base)) {
     const isPct = PCT_STAT_KEYS.includes(stat);
@@ -39,19 +55,22 @@ export function generateItem({ ilvl, minRarity = null, luck = 0, slotId = null, 
   }
   const affixes = sample(Object.keys(AFFIX_DEFS), rarity.affixes).map((key) => makeAffix(key, ilvl));
   if (rarity.unique) { const u = pick(UNIQUE_EFFECTS); affixes.push({ key: u.key, value: u.value, unique: true, name: u.name, text: u.text }); }
-  const baseName = pick(slot.names);
-  const epithet = rarity.index >= 3 ? pick(EPITHETS_EPIC) : pick(EPITHETS);
-  return { id: uid(), slot: slot.id, name: rarity.id === 'comune' ? baseName : `${baseName} ${epithet}`,
-    rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true };
+  let name;
+  if (sub) name = gearName(sub, slot.id, tier);
+  else { const baseName = pick(slot.names); const epithet = rarity.index >= 3 ? pick(EPITHETS_EPIC) : pick(EPITHETS); name = rarity.id === 'comune' ? baseName : `${baseName} ${epithet}`; }
+  const it = { id: uid(), slot: slot.id, name, rarity: rarity.id, ilvl, element, stats, affixes, plus: 0, rerolls: 0, locked: false, isNew: true };
+  if (sub) { it.sub = sub; it.tier = tier; }
+  return it;
 }
-export function rollLoot({ zone, type, mods, luck, extraRolls = 0 }) {
+export function rollLoot({ zone, type, mods, luck, extraRolls = 0, ctx = null }) {
   let rolls = type.rolls + mods.extraRolls + extraRolls;
   if (mods.extraRollChance && rand() * 100 < mods.extraRollChance) rolls += 1;
   const items = [];
   for (let i = 0; i < rolls; i++) {
     const guaranteed = i === 0 && type.guarantee;
     if (!guaranteed && !chance(ITEM_DROP_CHANCE)) continue;
-    items.push(generateItem({ ilvl: randInt(zone.minLv, zone.maxLv), minRarity: guaranteed ? type.guarantee : null, luck }));
+    items.push(generateItem({ ilvl: randInt(zone.minLv, zone.maxLv), minRarity: guaranteed ? type.guarantee : null, luck, ctx }));
   }
   return items;
 }
+export const canEquip = (state, item) => !item.sub || item.sub === state.player.subclass;

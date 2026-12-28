@@ -1,4 +1,4 @@
-{ "name": "Elementa", "short_name": "Elementa", "description": "Idle RPG dark fantasy: missioni a timer, scontri, loot, gilde.", "start_url": "./", "scope": "./",
+{ "name": "Elementa", "short_name": "Elementa", "description": "Idle RPG dark fantasy: missioni a timer, scontri, loot, compagni, cavalcature.", "start_url": "./", "scope": "./",
   "display": "standalone", "orientation": "portrait", "background_color": "#0a0810", "theme_color": "#0a0810", "lang": "it",
   "icons": [ { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

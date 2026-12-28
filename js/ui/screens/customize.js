@@ -9,7 +9,7 @@ export function customizeModalHtml(state) {
   const auras = AURAS.map((a) => `<button type="button" class="aura-dot ${p.aura === a.id ? 'selected' : ''}" style="--ac:${a.color || el.glow}" data-act="custom-aura" data-id="${a.id}" aria-label="Aura ${a.name}" title="${a.name}"></button>`).join('');
   const titles = TITLES.map((t) => `<option value="${esc(t)}" ${p.title === t ? 'selected' : ''}>${t || 'Nessun titolo'}</option>`).join('');
   return `<h3>Personalizza l'eroe</h3>
-    <p class="muted small">Le modifiche sono gratuite e si salvano subito. Fazione e sottoclasse restano quelle scelte.</p>
+    <p class="muted small">Le modifiche sono gratuite e si salvano subito. Fazione e sottoclasse restano quelle scelte. Ogni aspetto nuovo che provi entra nel Grande Archivio.</p>
     <h4 class="sub">Nome</h4><input class="text-input" type="text" maxlength="16" autocomplete="off" value="${esc(p.name)}" data-change="custom-name">
     <h4 class="sub">Aspetto · ${el.name}</h4><div class="look-grid">${looks}</div>
     <h4 class="sub">Aura</h4><div class="aura-row">${auras}</div>

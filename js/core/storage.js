@@ -4,6 +4,7 @@ import { STAT_KEYS } from '../data/stats.js';
 const KEY = 'elementa.save';
 export const defaultSettings = () => ({ timeScale: 1, posture: 'bil' });
 export const emptyAlloc = () => Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
+export const freshTrack = () => ({ counters: {}, daily: null, ach: {} });
 function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   s.v = s.v || 1;
@@ -11,13 +12,17 @@ function migrate(s) {
   s.missions = s.missions || []; s.bag = s.bag || []; s.equipped = s.equipped || {};
   s.stats = s.stats || { missionsDone: 0 };
   s.stats.wins = s.stats.wins || 0; s.stats.losses = s.stats.losses || 0;
-  s.forge = s.forge || { job: null };                  // v0.4: forgia
+  s.forge = s.forge || { job: null };                        // v0.4: forgia e boss
   s.bossCd = s.bossCd || {}; s.bossKills = s.bossKills || {};
+  s.track = { ...freshTrack(), ...(s.track || {}) };          // v0.5: imprese e obiettivi
+  s.archive = { found: {}, claimed: {}, ...(s.archive || {}) }; // v0.5: Grande Archivio
+  s.mounts = s.mounts || { owned: {}, active: null };         // v0.5: cavalcature
+  s.team = s.team || { owned: [], active: [] };               // v0.5: compagni
   if (s.player) {
-    if (!s.player.look) s.player.look = `${s.player.element}_m`;           // v0.2: aspetto
+    if (!s.player.look) s.player.look = `${s.player.element}_m`;
     if (!s.player.aura) s.player.aura = 'element';
     if (typeof s.player.title !== 'string') s.player.title = '';
-    s.player.alloc = { ...emptyAlloc(), ...(s.player.alloc || {}) };        // v0.3: punti statistica
+    s.player.alloc = { ...emptyAlloc(), ...(s.player.alloc || {}) };
     if (s.player.respecFree === undefined) s.player.respecFree = true;
     s.player.materials = s.player.materials || {};
   }

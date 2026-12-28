@@ -1,0 +1,66 @@
+/* ---------- Eroe in scena: arma in mano, scudo, livelli del set ---------- */
+.fig{position:relative;width:100%;height:100%;overflow:hidden}
+.fig-art{width:100%;height:100%;object-fit:cover;display:block}
+.fig .wpn{position:absolute;right:1%;bottom:9%;width:46%;transform:rotate(-8deg);transform-origin:20% 90%;z-index:2;pointer-events:none;
+  filter:drop-shadow(0 5px 6px #000) drop-shadow(0 0 7px var(--wc,transparent))}
+.fig .shd{position:absolute;left:1%;bottom:17%;width:34%;z-index:2;pointer-events:none;filter:drop-shadow(0 5px 6px #000)}
+.wr-non_comune{--wc:#4ade80} .wr-raro{--wc:#4aa3ff} .wr-epico{--wc:#b45cff} .wr-leggendario{--wc:#ffb020} .wr-mitico{--wc:#ff3b4d}
+.tier-2 .fig-art{filter:saturate(1.12) contrast(1.05)} .tier-3 .fig-art{filter:saturate(1.2) contrast(1.08) brightness(1.04)}
+.fig-glint{position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:screen;background:radial-gradient(circle at 50% 36%,rgba(255,226,150,.16),transparent 58%)}
+.tier-3 .fig-glint{inset:-30%;background:conic-gradient(from 0deg at 50% 50%,transparent 0 6%,rgba(255,215,120,.24) 9%,transparent 14% 31%,rgba(255,215,120,.2) 35%,transparent 40% 58%,rgba(255,215,120,.24) 62%,transparent 68% 84%,rgba(255,215,120,.2) 88%,transparent 94%);animation:spinSlow 16s linear infinite}
+.doll-char.tier-2{box-shadow:0 0 38px -4px var(--aura),0 0 0 2px rgba(240,207,126,.4)} .doll-char.tier-3{box-shadow:0 0 56px -2px var(--aura),0 0 0 2px rgba(255,200,90,.75)}
+/* ---------- Cavalcatura, abilità ---------- */
+.mount-chip{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--text);cursor:pointer;font:inherit;text-align:left}
+.mount-chip img{width:74px;height:54px;object-fit:contain;flex:none;animation:bob 2.6s ease-in-out infinite} .mount-chip b{display:block} .mount-chip small{color:var(--gold2)}
+.mount-chip.alert{border-color:var(--gold);animation:blink 1.8s ease-in-out infinite} .mount-chip>.ico{width:34px;height:34px;color:var(--gold2)}
+.abil-card .abil{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #231b34;cursor:help} .abil-card .abil:last-child{border:0}
+.abil.locked{opacity:.45} .abil b{display:block;font-size:14px} .abil small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.abil-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;border:1px solid var(--gold);color:var(--gold2);background:#1c150c}
+.abil-ico .ico{width:18px;height:18px} .abil.locked .abil-ico{border-color:var(--line);color:var(--muted);background:#0e0a17}
+.sub-tag{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#0e0a17;border:1px solid var(--line);font-size:13.5px}
+.sub-tag .trait{display:block;margin-top:3px;color:var(--gold2);font-size:12.5px}
+.comp-note{display:flex;gap:6px;align-items:center;color:var(--gold2)} .comp-note .ico,.comp-used .ico{width:15px;height:15px} .comp-used{color:var(--gold2)!important}
+.comp-chip{border-color:var(--gold)!important;color:var(--gold2)!important} .comp-chip .ico{width:13px;height:13px}
+/* ---------- Altro: menu e sottopagine ---------- */
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hub-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--text);cursor:pointer;text-align:left;font:inherit;min-height:122px;box-shadow:0 10px 26px -16px #000}
+.hub-tile b{font:700 15px var(--serif)} .hub-tile small{color:var(--muted);font-size:12px;line-height:1.3} .hub-tile.locked{opacity:.55}
+.hub-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c;margin-bottom:4px} .hub-ico .ico{width:22px;height:22px}
+.hub-tile .badge{top:8px;left:auto;right:8px}
+.back-btn{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px;padding:6px 10px 6px 4px;border:0;background:none;color:var(--gold2);font:600 14px var(--sans);cursor:pointer} .back-btn .ico{width:18px;height:18px}
+.page-title{font:700 22px var(--serif);letter-spacing:.03em;margin:0 2px 4px}
+.lockcard{text-align:center} .lockcard>.ico{width:40px;height:40px;color:var(--gold);opacity:.8;margin-bottom:6px} .lockcard h3{font:700 18px var(--serif);margin-bottom:6px}
+/* imprese e obiettivi */
+.daily .task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #231b34} .daily .task:last-of-type{border:0}
+.task-main{flex:1;min-width:0} .task-main b{display:block;font-size:14px;margin-bottom:5px} .task-main small{color:var(--muted);font-size:12px;display:block;margin-top:4px}
+.task.claimed .task-main{opacity:.5} .done-mark{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#14261a;color:var(--good);flex:none} .done-mark .ico{width:16px;height:16px}
+.task.bonus{margin-top:4px;padding-top:12px;border-top:1px solid var(--gold)!important;border-bottom:0!important}
+.ach{padding:12px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel))} .ach.ready{border-color:var(--gold);box-shadow:0 0 24px -10px var(--gold)} .ach.done{opacity:.7}
+.ach-head{display:flex;gap:10px;align-items:center;margin-bottom:8px} .ach-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c;flex:none} .ach-ico .ico{width:20px;height:20px}
+.ach-main{flex:1;min-width:0} .ach-main b{display:block} .ach-main small{color:var(--muted);font-size:12.5px}
+.tier-dots{display:flex;gap:4px} .tier-dots i{width:10px;height:10px;border-radius:50%;border:1px solid var(--gold);background:transparent} .tier-dots i.on{background:var(--gold2);box-shadow:0 0 8px var(--gold)}
+.ach-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px} .ach-foot small{color:var(--muted);font-size:12px}
+/* grande archivio */
+.arch-head .arch-pct{display:flex;align-items:baseline;gap:10px;margin-bottom:8px} .arch-pct b{font:700 38px var(--serif);color:var(--gold2)} .arch-pct span{color:var(--muted)}
+.miles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px} .mile{padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:#0e0a17;text-align:center} .mile b{display:block;font-size:14px;color:var(--muted)}
+.mile small{display:block;font-size:10px;color:var(--muted);line-height:1.2;margin-top:2px} .mile.on{border-color:var(--gold)} .mile.on b{color:var(--gold2)}
+.chap{position:relative;display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.chap-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold2);background:#1c150c;flex:none} .chap-ico .ico{width:22px;height:22px}
+.chap-main{flex:1;min-width:0} .chap-main b{display:block;margin-bottom:5px} .chap-main small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px} .chap .badge{top:8px;left:auto;right:10px}
+.chbar{margin:6px 0} .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0} .step{padding:6px 2px;border-radius:9px;border:1px solid var(--line);background:#0e0a17;text-align:center;opacity:.55}
+.step b{display:block;font-size:12px} .step small{font-size:10px;color:var(--muted)} .step.open{opacity:1;border-color:var(--gold)} .step.got{background:#14261a;border-color:#2f6b45} .step.got small{color:var(--good)}
+.ent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ent{padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#0e0a17;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ent-img{position:relative;width:78px;height:78px;display:grid;place-items:center} .ent-img img{max-width:100%;max-height:100%;object-fit:contain;filter:brightness(0) opacity(.35)}
+.ent.found{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))} .ent.found .ent-img img{filter:drop-shadow(0 3px 4px #000)} .ent.face .ent-img img{border-radius:50%;width:70px;height:70px;object-fit:cover}
+.ent b{font-size:11.5px;line-height:1.2} .ent small{font-size:10px;color:var(--muted);line-height:1.2} .ent-img .q{position:absolute;font:700 24px var(--serif);color:var(--muted)}
+/* cavalcature e compagni */
+.egg-card{display:flex;gap:12px;align-items:center;border-color:var(--gold)} .egg-card>.ico{width:56px;height:56px;color:var(--gold2);flex:none;animation:bob 2.2s ease-in-out infinite} .egg-card h3{font:700 18px var(--serif);margin-bottom:4px}
+.mount-card{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center} .mount-card.active{border-color:var(--gold);box-shadow:0 0 26px -12px var(--gold)}
+.mount-art{display:grid;place-items:center;min-height:90px;border-radius:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--elg,#888) 22%,#130e1d),#0e0a17)} .mount-art img{max-width:100%;max-height:100px;object-fit:contain;animation:bob 2.6s ease-in-out infinite}
+.egg-big .ico{width:54px;height:54px;color:var(--gold2)} .mount-body b{display:block;font:700 16px var(--serif)} .mount-body .mbonus{color:var(--gold2);margin:4px 0;font-size:13px}
+.evolve{margin-top:10px;padding-top:10px;border-top:1px solid #231b34} .evolve small{display:block;margin-bottom:6px;color:var(--muted)} .evolve .matrow{margin-bottom:8px}
+.buyrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #231b34} .buyrow:last-child{border:0}
+.slotline{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#0e0a17;border:1px solid var(--line)} .slotline small{font-size:12px}
+.comp{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #231b34} .comp:last-child{border:0} .comp.on{background:linear-gradient(90deg,rgba(212,169,79,.08),transparent)}
+.comp-face{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--elc);flex:none} .comp-main{flex:1;min-width:0} .comp-main b{display:block} .comp-main small{display:block;font-size:11.5px;color:var(--muted)}

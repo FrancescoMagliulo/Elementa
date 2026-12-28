@@ -1,10 +1,11 @@
 // Schermata Zaino: filtri, ordinamento, vendita multipla
-import { SLOTS, RARITY_MAP, INVENTORY_CAP } from '../../data/items.js';
+import { slotsFor, RARITY_MAP, INVENTORY_CAP } from '../../data/items.js';
+import { hasShield } from '../../data/gear.js';
 import { sellValue } from '../../systems/progression.js';
 import { fmtNum } from '../../core/format.js';
 import { ui } from '../uistate.js';
 import { slotIcon, icon } from '../icons.js';
-import { itemTile } from '../components.js';
+import { itemTile, foreignClass } from '../components.js';
 export function sortedBag(state) {
   const items = state.bag.filter((i) => ui.filter === 'all' || i.slot === ui.filter);
   const r = (i) => RARITY_MAP[i.rarity].index; const out = [...items];
@@ -14,10 +15,10 @@ export function sortedBag(state) {
   return out;
 }
 export function inventoryScreen(state) {
-  const items = sortedBag(state);
-  const filters = [{ id: 'all', name: 'Tutti' }, ...SLOTS.map((s) => ({ id: s.id, name: s.name }))]
+  const items = sortedBag(state); const slots = slotsFor(hasShield(state.player.subclass));
+  const filters = [{ id: 'all', name: 'Tutti' }, ...slots.map((s) => ({ id: s.id, name: s.name }))]
     .map((f) => `<button type="button" class="chip-btn ${ui.filter === f.id ? 'selected' : ''}" data-act="filter" data-filter="${f.id}" aria-label="${f.name}">${f.id === 'all' ? 'Tutti' : slotIcon(f.id)}</button>`).join('');
-  const full = state.bag.length >= INVENTORY_CAP;
+  const full = state.bag.length >= INVENTORY_CAP; const foreign = state.bag.filter((i) => foreignClass(state, i)).length;
   return `<div class="inv-head"><h2 class="section-title">Zaino <span class="count ${full ? 'full' : ''}">${state.bag.length}/${INVENTORY_CAP}</span></h2>
     <button type="button" class="btn btn-ghost btn-sm" data-act="bulk-open" ${state.bag.length ? '' : 'disabled'}>Vendi scarti</button></div>
     <div class="filter-row">${filters}</div>
@@ -25,7 +26,8 @@ export function inventoryScreen(state) {
       <option value="rarity" ${ui.sort === 'rarity' ? 'selected' : ''}>Rarità</option><option value="level" ${ui.sort === 'level' ? 'selected' : ''}>Livello oggetto</option>
       <option value="recent" ${ui.sort === 'recent' ? 'selected' : ''}>Più recenti</option></select></label></div>
     ${full ? '<p class="warn small">Zaino pieno: i nuovi oggetti verranno venduti automaticamente.</p>' : ''}
-    ${items.length ? `<div class="grid">${items.map((i) => itemTile(i)).join('')}</div>`
+    ${foreign ? `<p class="hint">Gli oggetti con la sigla di un’altra sottoclasse non si possono equipaggiare: contano nell’Archivio e potrai scambiarli in gilda.</p>` : ''}
+    ${items.length ? `<div class="grid">${items.map((i) => itemTile(i, 'item', foreignClass(state, i))).join('')}</div>`
       : `<div class="empty">${icon('bag')}<p>${state.bag.length ? 'Nessun oggetto per questo filtro.' : 'Lo zaino è vuoto. Avvia una missione per trovare bottino!'}</p></div>`}`;
 }
 export const bulkCandidates = (state, maxIdx) => state.bag.filter((i) => !i.locked && RARITY_MAP[i.rarity].index <= maxIdx);

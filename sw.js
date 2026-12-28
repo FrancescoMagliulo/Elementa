@@ -1,8 +1,8 @@
 // Service worker di Elementa
 // IMPORTANTE: quando pubblichi una nuova versione, cambia VERSION (deve coincidere con js/core/version.js)
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const CACHE = `elementa-${VERSION}`;
-const CORE = ['./', './index.html', './manifest.json', './css/theme.css', './css/components.css', './css/battle.css', './css/animations.css', './js/main.js'];
+const CORE = ['./', './index.html', './manifest.json', './css/theme.css', './css/components.css', './css/extras.css', './css/battle.css', './css/animations.css', './js/main.js'];
 self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(CORE.map((u) => c.add(u))))); });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('elementa-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

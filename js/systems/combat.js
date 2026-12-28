@@ -1,34 +1,39 @@
 // Scontri PvM automatici a turni. Il risultato è calcolato tutto qui (in futuro: sul server) e produce un
 // elenco di eventi che l'interfaccia riproduce come "replay" (ui/battle.js).
-// Formule (vedi GDD): danno = ATK × moltiplicatore × (1 − DEF/(DEF+100+10·livello attaccante)) × elemento × varianza × critico.
+// Formule: danno = ATK × moltiplicatore × (1 − DEF/(DEF+100+10·livello attaccante)) × elemento × varianza × critico.
+// Il giocatore usa le abilità della sua sottoclasse (livello 1, 15 e 30). Se cade, i compagni attivi subentrano uno alla volta.
 import { ELEMENTS } from '../data/elements.js';
-import { SUBCLASSES } from '../data/classes.js';
+import { abilitiesFor } from '../data/classes.js';
+import { weaponTrait, shieldTrait, WEAPON_KIND, heroTier } from '../data/gear.js';
 import { ZONE_ENEMIES, ENEMY_ROLES, ENCOUNTERS, BALANCE, enemyImage } from '../data/enemies.js';
+import { itemImage, mountImage } from '../data/art.js';
+import { lookOf, auraColor } from '../data/appearance.js';
 import { computeStats } from './stats.js';
+import { activeCompanions } from './companions.js';
+import { mountOf } from './mounts.js';
 import { rand, randRange, pick } from '../core/rng.js';
-
 export const POSTURES = {
   off: { name: 'Offensiva', dmg: 1.15, def: 0.9, desc: '+15% al danno che infliggi, -10% alla Difesa.' },
   bil: { name: 'Bilanciata', dmg: 1, def: 1, desc: 'Nessun bonus e nessun malus.' },
   dif: { name: 'Difensiva', dmg: 0.9, def: 1.15, desc: '-10% al danno che infliggi, +15% alla Difesa.' },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// Vantaggio elementale: chi "batte" l'altro fa +25% di danno, chi subisce il vantaggio ne fa -20%
 const elementMul = (att, def) => (ELEMENTS[att].beats === def ? 1.25 : ELEMENTS[def].beats === att ? 0.8 : 1);
 
 export function playerUnit(state, posture = 'bil') {
   const { stats, mods } = computeStats(state); const p = state.player; const po = POSTURES[posture] || POSTURES.bil;
-  return { id: 'p', side: 'p', name: p.name, element: p.element, lvl: p.level, sub: p.subclass, abil: SUBCLASSES[p.subclass].ability.name,
-    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD,
-    sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods };
+  const w = state.equipped.arma; const sh = state.equipped.scudo;
+  const wt = w && w.sub === p.subclass ? weaponTrait(p.subclass).combat : {};
+  const sht = sh && sh.sub === p.subclass && shieldTrait(p.subclass) ? shieldTrait(p.subclass).combat : {};
+  return { id: 'p', side: 'p', name: p.name, element: p.element, lvl: p.level, sub: p.subclass, abils: abilitiesFor(p.subclass, p.level),
+    maxHp: Math.round(stats.VIT), atk: stats.ATK, def: stats.DEF * po.def, vel: stats.VEL, crt: stats.CRT, crd: stats.CRD, sch: stats.SCH, fort: stats.FOR, dmgMul: po.dmg, mods, wt, sht };
 }
 export function enemyUnit(def, lvl, power, kind, idx, zoneId) {
-  const r = ENEMY_ROLES[def.role]; const B = BALANCE; const elite = kind === 'elite';
-  const g = 1 + lvl * B.grow;   // i livelli alti crescono più che linearmente, come l'equipaggiamento del giocatore
+  const r = ENEMY_ROLES[def.role]; const B = BALANCE; const elite = kind === 'elite'; const g = (1 + lvl * B.grow) * (B.zoneMul[zoneId - 1] || 1);
   const hp = Math.round((B.hpBase + B.hpLvl * lvl * g) * r.hp * power * (elite ? B.eliteHp : 1));
   return { id: `e${idx}`, side: 'e', name: def.name, element: def.element, lvl, kind, boss: kind === 'boss', heavy: def.heavy, role: def.role,
     maxHp: hp, atk: (B.atkBase + B.atkLvl * lvl * g) * r.atk * power * (elite ? B.eliteAtk : 1), def: (B.defBase + B.defLvl * lvl * g) * r.def,
-    vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key) };
+    vel: 100 * r.vel, crt: 5, crd: 150, sch: 3 + r.sch, fort: 0, mods: null, img: enemyImage(zoneId, def.key), bk: `${zoneId}_${def.key}` };
 }
 export function buildEncounter(zone, typeId, playerLevel) {
   const enc = ENCOUNTERS[typeId]; const lvl = Math.max(1, clamp(playerLevel, zone.minLv, zone.maxLv) + enc.lvOff);
@@ -41,87 +46,114 @@ export function buildBoss(zone, playerLevel) {
   const lvl = clamp(playerLevel, zone.minLv, zone.maxLv) + BALANCE.bossLvOff;
   return { level: lvl, units: [enemyUnit(ZONE_ENEMIES[zone.id].boss, lvl, BALANCE.bossPower, 'boss', 0, zone.id)] };
 }
-export const unitMeta = (u) => ({ id: u.id, name: u.name, element: u.element, img: u.img || null, maxHp: u.maxHp, lvl: u.lvl, kind: u.kind || 'hero' });
+export const unitMeta = (u) => ({ id: u.id, name: u.name, element: u.element, img: u.img || null, maxHp: u.maxHp, lvl: u.lvl, kind: u.kind || 'hero', bk: u.bk || null });
+export function heroMeta(state, hero) {
+  const p = state.player; const w = state.equipped.arma; const sh = state.equipped.scudo; const m = mountOf(state);
+  return { id: 'p', name: p.name, element: p.element, look: lookOf(p).id, aura: auraColor(p), maxHp: hero.maxHp, lvl: p.level, sub: p.subclass, tier: heroTier(state),
+    weapon: w ? { img: itemImage(w), rarity: w.rarity, kind: WEAPON_KIND[w.sub || p.subclass] || 'slash' } : null,
+    shield: sh ? { img: itemImage(sh) } : null, mount: m && m.stage >= 1 ? { img: mountImage(state.mounts.active, m.stage) } : null };
+}
+export const companionMeta = (u) => ({ id: u.id, name: u.name, element: u.element, look: u.look, maxHp: u.maxHp, lvl: u.lvl, sub: u.sub, companion: true, weapon: { kind: WEAPON_KIND[u.sub] || 'slash' } });
 
-export function simulate(player, enemies, { log = false, maxActions = 160 } = {}) {
-  const P = { ...player, hp: player.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: 0, st: {} };
+export function simulate(player, enemies, { log = false, maxActions = 240, companions = [] } = {}) {
+  const mk = (u) => ({ ...u, hp: u.maxHp, shield: 0, shieldT: 0, gauge: 0, cd: {}, st: {}, acts: 0, wt: u.wt || {}, sht: u.sht || {} });
+  const P = mk(player); const Q = companions.map(mk); let H = P; let companionUsed = false;
   const E = enemies.map((e) => ({ ...e, hp: e.maxHp, shield: 0, gauge: 0, st: {}, acts: 0 }));
   const units = [P, ...E]; const ev = [];
-  const snap = () => { const hp = {}; const sh = {}; for (const u of units) { hp[u.id] = u.hp; sh[u.id] = Math.round(u.shield); } return { hp, sh }; };
+  const snap = () => { const hp = {}; const sh = {}; for (const u of units) { hp[u.id] = u.hp; sh[u.id] = Math.round(u.shield || 0); } return { hp, sh, cur: H.id }; };
   const push = (o) => { if (log) ev.push({ ...o, ...snap() }); };
   const effVel = (u) => u.vel * (u.st.haste > 0 ? 1.2 : 1) * (u.st.slow > 0 ? 0.7 : 1);
   const effCrt = (u) => u.crt + (u.st.haste > 0 ? 10 : 0);
   const alive = () => E.filter((e) => e.hp > 0);
-
+  const healPct = (u) => 1 + ((u.mods && u.mods.healPct) || 0) / 100;
+  function heal(u, amt, label) { const before = u.hp; u.hp = Math.min(u.maxHp, u.hp + amt); if (u.hp > before) push({ k: 'heal', a: u.id, amt: u.hp - before, abil: label }); }
   function strike(a, d, mult, o = {}) {
-    if (!o.sure && rand() * 100 < d.sch) { push({ k: 'miss', a: a.id, t: d.id, abil: o.abil }); return { miss: true, dmg: 0 }; }
+    if (rand() * 100 < d.sch) { push({ k: 'miss', a: a.id, t: d.id }); return { miss: true, dmg: 0 }; }
     const defv = d.def * (1 - (o.pierce || 0));
     let dm = a.atk * mult * (1 - defv / (defv + 100 + 10 * a.lvl)) * elementMul(a.element, d.element) * (a.dmgMul || 1) * randRange(0.9, 1.1);
     if (a.mods) dm *= 1 + (a.mods.elemDmg[a.element] || 0) / 100;
     if (d.mods && d.mods.dmgRed) dm *= 1 - d.mods.dmgRed / 100;
-    const crit = rand() * 100 < effCrt(a); if (crit) dm *= a.crd / 100;
+    const crit = !!o.sureCrit || rand() * 100 < effCrt(a); if (crit) dm *= a.crd / 100;
     const lucky = a.fort > 0 && rand() * 100 < Math.min(15, a.fort / 10); if (lucky) dm *= 1.25;
+    let blocked = false; if (d.sht && d.sht.block && rand() < d.sht.block) { dm *= 0.5; blocked = true; }
     const dmg = Math.max(1, Math.round(dm));
     let absorbed = 0; if (d.shield > 0) { absorbed = Math.min(d.shield, dmg); d.shield -= absorbed; }
     d.hp = Math.max(0, d.hp - (dmg - absorbed));
-    push({ k: 'hit', a: a.id, t: d.id, d: dmg, crit, lucky, em: elementMul(a.element, d.element), abs: absorbed > 0, kill: d.hp <= 0, abil: o.abil, heavy: !!o.heavy });
+    push({ k: 'hit', a: a.id, t: d.id, d: dmg, crit, lucky, em: elementMul(a.element, d.element), abs: absorbed > 0, blocked, kill: d.hp <= 0, basic: !!o.basic, heavy: !!o.heavy, combo: !!o.combo });
     if (a.mods && a.mods.slowChance && d.hp > 0 && rand() * 100 < a.mods.slowChance) { d.st.slow = 2; push({ k: 'status', t: d.id, text: 'Rallentato' }); }
+    if (d.sht && d.hp > 0) {
+      if (d.sht.chill && a.side === 'e' && rand() < d.sht.chill) { a.st.slow = 2; push({ k: 'status', t: a.id, text: 'Rallentato dalla brina' }); }
+      if (d.sht.thorn) heal(d, d.maxHp * d.sht.thorn * healPct(d), 'Corteccia');
+    }
     return { dmg, crit };
   }
-  function heal(amt, label) {
-    const before = P.hp; P.hp = Math.min(P.maxHp, P.hp + amt); push({ k: 'heal', a: 'p', amt: P.hp - before, abil: label });
+  function ctrl(ab, t) {
+    if (ab.stun && !t.boss && rand() < ab.stun) { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Stordito' }); }
+    else if (ab.stun && t.boss && ab.bossSlow && rand() < ab.stun) { t.st.slow = 2; push({ k: 'status', t: t.id, text: 'Rallentato' }); }
+    if (ab.slow) { t.st.slow = ab.slow; push({ k: 'status', t: t.id, text: 'Rallentato' }); }
+    if (ab.freeze) { if (t.boss) { t.st.slow = 3; push({ k: 'status', t: t.id, text: 'Rallentato' }); } else { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Congelato' }); } }
   }
-  function useAbility(tg) {
-    const n = tg.length; const name = P.abil; const hpr = P.hp / P.maxHp; const hp = P.mods.healPct || 0;
-    switch (P.sub) {
-      case 'tempesta': { const m = n >= 3 ? 0.7 : n === 2 ? 0.85 : 1.1; tg.slice(0, 3).forEach((t, i) => strike(P, t, m, { abil: i === 0 ? name : undefined })); return true; }
-      case 'falco': { const t = tg[0]; const low = t.hp / t.maxHp < 0.3; strike(P, t, 1, { pierce: 0.3, abil: name }); if (low && t.hp > 0) strike(P, t, 1, { pierce: 0.3 }); return true; }
-      case 'cantore': { P.st.haste = 3; push({ k: 'buff', a: 'p', text: 'Velocità e Critico', abil: name }); strike(P, tg[0], 0.9); return true; }
-      case 'guardiano': { if (P.shield > 0) return false; P.shield = Math.round(P.maxHp * 0.25); P.shieldT = 3; push({ k: 'shield', a: 'p', amt: P.shield, abil: name }); strike(P, tg[0], 0.7); return true; }
-      case 'minatore': { const t = tg[0]; const r = strike(P, t, 1.3, { abil: name }); if (!r.miss && t.hp > 0 && !t.boss && rand() < 0.2) { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Stordito' }); } return true; }
-      case 'druido': { if (hpr > 0.85) return false; P.st.regen = 3; push({ k: 'buff', a: 'p', text: 'Rigenerazione', abil: name }); strike(P, tg[0], 0.8); return true; }
-      case 'maremoto': { const m = (n >= 3 ? 0.6 : n === 2 ? 0.75 : 1) * (1 + (P.mods.aoePct || 0) / 100); tg.forEach((t, i) => strike(P, t, m, { abil: i === 0 ? name : undefined })); return true; }
-      case 'gelo': { const t = tg[0]; const r = strike(P, t, 0.8, { abil: name });
-        if (!r.miss && t.hp > 0) { if (t.boss) { t.st.slow = 3; push({ k: 'status', t: t.id, text: 'Rallentato' }); } else { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Congelato' }); } } return true; }
-      case 'sorgente': { if (hpr > 0.7) return false; heal(Math.round(P.maxHp * 0.10 * (1 + hp / 100)), name); strike(P, tg[0], 0.8); return true; }
-      default: return false;
+  function runAbility(h, ab, tg) {
+    const targets = ab.hits === 'all' ? tg : tg.slice(0, ab.hits || 1);
+    let m = ab.byCount ? ab.byCount[Math.min(targets.length, 3) - 1] : ab.mult;
+    const aoe = ab.hits === 'all' || targets.length > 1; if (m && aoe && h.mods) m *= 1 + (h.mods.aoePct || 0) / 100;
+    push({ k: 'cast', a: h.id, abil: ab.name, fx: ab.fx, tg: targets.map((t) => t.id) });
+    if (ab.haste) { h.st.haste = ab.haste + (h.wt.hasteBonus || 0); push({ k: 'buff', a: h.id, text: 'Velocità e Critico' }); }
+    if (ab.shield) { h.shield = Math.round(h.maxHp * ab.shield); h.shieldT = ab.shieldT || 3; push({ k: 'shield', a: h.id, amt: h.shield }); }
+    if (ab.regen) { h.st.regen = ab.regen; push({ k: 'buff', a: h.id, text: 'Rigenerazione' }); }
+    if (ab.heal) heal(h, h.maxHp * ab.heal * healPct(h), ab.name);
+    if (m) for (const t of targets) {
+      if (t.hp <= 0) continue;
+      for (let i = 0; i < (ab.repeat || 1) && t.hp > 0; i++) {
+        const r = strike(h, t, m, { pierce: ab.pierce, sureCrit: ab.sureCrit, combo: i > 0 });
+        if (!r.miss && t.hp > 0) ctrl(ab, t);
+      }
+      if (ab.execute && t.hp > 0 && t.hp / t.maxHp < 0.3) strike(h, t, m, { pierce: ab.pierce, combo: true });
     }
   }
-  function playerAct() {
+  function heroAct(h) {
     const tg = alive(); if (!tg.length) return;
-    if (P.st.regen > 0) { heal(Math.round(P.maxHp * 0.12 * (1 + (P.mods.healPct || 0) / 100)), 'Radici Vive'); P.st.regen -= 1; }
-    if (P.st.haste > 0) P.st.haste -= 1;
-    if (P.shieldT > 0) { P.shieldT -= 1; if (P.shieldT === 0 && P.shield > 0) { P.shield = 0; push({ k: 'status', t: 'p', text: 'Scudo svanito' }); } }
-    if (P.cd > 0) P.cd -= 1;
-    if (P.cd === 0 && useAbility(tg)) { P.cd = 3; return; }
-    strike(P, tg[0], 1);
+    if (h.st.regen > 0) { heal(h, h.maxHp * 0.12 * healPct(h), 'Rigenerazione'); h.st.regen -= 1; }
+    if (h.st.haste > 0) h.st.haste -= 1;
+    if (h.st.slow > 0) h.st.slow -= 1;
+    if (h.shieldT > 0) { h.shieldT -= 1; if (h.shieldT === 0 && h.shield > 0) { h.shield = 0; push({ k: 'status', t: h.id, text: 'Scudo svanito' }); } }
+    for (const ab of h.abils) if ((h.cd[ab.name] || 0) > 0) h.cd[ab.name] -= 1;
+    const ab = [...h.abils].reverse().find((a) => !(h.cd[a.name] > 0) && (!a.cond || h.hp / h.maxHp <= a.cond.hpBelow));
+    if (ab) { h.cd[ab.name] = ab.cd; runAbility(h, ab, tg); return; }
+    const t = tg[0]; const r = strike(h, t, 1, { pierce: h.wt.pierce || 0, basic: true });
+    if (!r.miss && t.hp > 0) {
+      if (h.wt.stun && !t.boss && rand() < h.wt.stun) { t.st.stun = 1; push({ k: 'status', t: t.id, text: 'Stordito' }); }
+    }
+    if (!r.miss && h.wt.leech) heal(h, h.maxHp * h.wt.leech * healPct(h), 'Rigogliosa');
+    if (h.wt.quick && rand() < h.wt.quick) { const t2 = alive()[0]; if (t2) strike(h, t2, 0.5, { basic: true, combo: true }); }
   }
   function enemyAct(e) {
     if (e.st.stun) { delete e.st.stun; push({ k: 'skip', a: e.id }); return; }
     if (e.st.slow > 0) e.st.slow -= 1;
     e.acts += 1;
-    if (e.boss && e.acts % 3 === 0) strike(e, P, 1.8, { abil: e.heavy, heavy: true }); else strike(e, P, 1);
+    if (e.boss && e.acts % 3 === 0) { push({ k: 'cast', a: e.id, abil: e.heavy, fx: 'heavy', tg: [H.id] }); strike(e, H, 1.8, { heavy: true }); } else strike(e, H, 1);
   }
-
   push({ k: 'start' });
   let actions = 0;
-  while (P.hp > 0 && alive().length && actions < maxActions) {
+  while (H.hp > 0 && alive().length && actions < maxActions) {
     const live = units.filter((u) => u.hp > 0); let best = null; let bt = Infinity;
     for (const u of live) { const t = (1000 - u.gauge) / effVel(u); if (t < bt) { bt = t; best = u; } }
     for (const u of live) u.gauge += bt * effVel(u);
     best.gauge = Math.max(0, best.gauge - 1000); actions += 1;
-    if (best === P) playerAct(); else enemyAct(best);
+    if (best.side === 'p') heroAct(best); else enemyAct(best);
+    if (H.hp <= 0 && Q.length && alive().length) {   // il compagno subentra e continua lo scontro
+      const prev = H; const C = Q.shift(); C.gauge = 300; H = C; units.push(C); companionUsed = true;
+      push({ k: 'swap', from: prev.id, to: C.id });
+    }
   }
   let win;
-  if (P.hp <= 0) win = false; else if (!alive().length) win = true;
-  else win = P.hp / P.maxHp >= E.reduce((s, e) => s + e.hp, 0) / E.reduce((s, e) => s + e.maxHp, 0);
+  if (H.hp <= 0) win = false; else if (!alive().length) win = true;
+  else win = H.hp / H.maxHp >= E.reduce((s, e) => s + e.hp, 0) / E.reduce((s, e) => s + e.maxHp, 0);
   push({ k: 'end', win });
-  return { win, events: ev, actions, hpLeft: P.hp / P.maxHp };
+  return { win, events: ev, actions, hpLeft: H.hp / H.maxHp, companionUsed };
 }
-
-// Stima della probabilità di vittoria (per i consigli nell'interfaccia)
-export function estimateWin(state, zone, typeId, posture, n = 24) {
-  const hero = playerUnit(state, posture); let w = 0;
-  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level); if (simulate(hero, enc.units).win) w++; }
+export function estimateWin(state, zone, typeId, posture, n = 20) {
+  const hero = playerUnit(state, posture); const comps = activeCompanions(state, typeId); let w = 0;
+  for (let i = 0; i < n; i++) { const enc = typeId === 'boss' ? buildBoss(zone, state.player.level) : buildEncounter(zone, typeId, state.player.level); if (simulate(hero, enc.units, { companions: comps }).win) w++; }
   return Math.round((w / n) * 100);
 }

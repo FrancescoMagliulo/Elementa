@@ -1,33 +1,34 @@
 // Stato di gioco unico + salvataggio automatico
-import { loadSave, writeSave, clearSave, defaultSettings, emptyAlloc } from './storage.js';
+import { loadSave, writeSave, clearSave, defaultSettings, emptyAlloc, freshTrack } from './storage.js';
 import { SAVE_VERSION } from './version.js';
 import { emit } from './events.js';
 import { generateItem } from '../systems/loot.js';
+import { syncArchive } from '../systems/archive.js';
+import { hasShield } from '../data/gear.js';
 let state = null; let saveTimer = null;
 export const session = { start: Date.now() };
 export const getState = () => state;
 export const hasCharacter = () => !!(state && state.player);
-export function initState() { state = loadSave(); return state; }
+export function initState() { state = loadSave(); if (state && state.player) syncArchive(state); return state; }
 export function saveNow() {
   if (!state || window.__elementaNoSave) return; // __elementaNoSave: attivo durante la riparazione dal pannello di errore
   clearTimeout(saveTimer); saveTimer = null; writeSave(state);
 }
 const scheduleSave = () => { if (!saveTimer) saveTimer = setTimeout(saveNow, 400); };
-export function mutate(fn) { const result = fn(state); scheduleSave(); emit('change'); return result; }
-export function replaceState(newState) { state = newState; saveNow(); emit('change'); }
+export function mutate(fn) { const result = fn(state); if (state && state.player) syncArchive(state); scheduleSave(); emit('change'); return result; }
+export function replaceState(newState) { state = newState; if (state && state.player) syncArchive(state); saveNow(); emit('change'); }
 export function createCharacter({ name, element, subclass, look, aura = 'element', title = '' }) {
-  const equipped = {};
-  ['arma', 'armatura', 'stivali'].forEach((slotId) => {
-    const it = generateItem({ ilvl: 1, slotId, rarityId: 'comune' }); it.isNew = false; equipped[slotId] = it;
+  const equipped = {}; const ctx = { sub: subclass, lvl: 1 };
+  ['arma', 'armatura', 'stivali', ...(hasShield(subclass) ? ['scudo'] : [])].forEach((slotId) => {
+    const it = generateItem({ ilvl: 1, slotId, rarityId: 'comune', ctx }); it.isNew = false; equipped[slotId] = it;
   });
   state = {
     v: SAVE_VERSION, createdAt: Date.now(),
-    player: { name, element, subclass, look: look || `${element}_m`, aura, title, level: 1, xp: 0, gold: 50,
-      materials: {}, alloc: emptyAlloc(), respecFree: true },
+    player: { name, element, subclass, look: look || `${element}_m`, aura, title, level: 1, xp: 0, gold: 50, materials: {}, alloc: emptyAlloc(), respecFree: true },
     equipped, bag: [], missions: [], stats: { missionsDone: 0, wins: 0, losses: 0 }, settings: defaultSettings(),
-    forge: { job: null }, bossCd: {}, bossKills: {},
+    forge: { job: null }, bossCd: {}, bossKills: {}, track: freshTrack(), archive: { found: {}, claimed: {} }, mounts: { owned: {}, active: null }, team: { owned: [], active: [] },
   };
-  saveNow(); emit('change');
+  syncArchive(state); saveNow(); emit('change');
 }
 export function resetGame() { clearSave(); state = null; emit('change'); }
 export function installAutosave() {

@@ -8,13 +8,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Elementa">
-  <meta name="description" content="Elementa: idle RPG dark fantasy con missioni a timer, scontri, loot e gilde.">
+  <meta name="description" content="Elementa: idle RPG dark fantasy con missioni a timer, scontri, loot, compagni e cavalcature.">
   <title>Elementa</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/extras.css">
   <link rel="stylesheet" href="css/battle.css">
   <link rel="stylesheet" href="css/animations.css">
 </head>
@@ -26,7 +27,7 @@
   <div id="modal" hidden></div>
   <div id="toasts" aria-live="polite"></div>
   <!-- Controllo di avvio: se il gioco non parte, mostra cosa manca invece di una pagina vuota.
-       Quando aggiungiamo file nuovi (js o immagini) l'elenco FILES va aggiornato. -->
+       Quando aggiungiamo file nuovi (js o immagini) l'elenco FILES va aggiornato (lo fa lo script di build). -->
   <script>
   (function () {
     var FILES = [
@@ -80,6 +81,69 @@
   "assets/enemies/z5_2.webp",
   "assets/enemies/z5_3.webp",
   "assets/enemies/z5_b.webp",
+  "assets/gear/cantore_arma_t1.webp",
+  "assets/gear/cantore_arma_t2.webp",
+  "assets/gear/cantore_arma_t3.webp",
+  "assets/gear/cantore_armatura_t1.webp",
+  "assets/gear/cantore_armatura_t2.webp",
+  "assets/gear/cantore_armatura_t3.webp",
+  "assets/gear/druido_arma_t1.webp",
+  "assets/gear/druido_arma_t2.webp",
+  "assets/gear/druido_arma_t3.webp",
+  "assets/gear/druido_armatura_t1.webp",
+  "assets/gear/druido_armatura_t2.webp",
+  "assets/gear/druido_armatura_t3.webp",
+  "assets/gear/druido_scudo_t1.webp",
+  "assets/gear/druido_scudo_t2.webp",
+  "assets/gear/druido_scudo_t3.webp",
+  "assets/gear/falco_arma_t1.webp",
+  "assets/gear/falco_arma_t2.webp",
+  "assets/gear/falco_arma_t3.webp",
+  "assets/gear/falco_armatura_t1.webp",
+  "assets/gear/falco_armatura_t2.webp",
+  "assets/gear/falco_armatura_t3.webp",
+  "assets/gear/gelo_arma_t1.webp",
+  "assets/gear/gelo_arma_t2.webp",
+  "assets/gear/gelo_arma_t3.webp",
+  "assets/gear/gelo_armatura_t1.webp",
+  "assets/gear/gelo_armatura_t2.webp",
+  "assets/gear/gelo_armatura_t3.webp",
+  "assets/gear/gelo_scudo_t1.webp",
+  "assets/gear/gelo_scudo_t2.webp",
+  "assets/gear/gelo_scudo_t3.webp",
+  "assets/gear/guardiano_arma_t1.webp",
+  "assets/gear/guardiano_arma_t2.webp",
+  "assets/gear/guardiano_arma_t3.webp",
+  "assets/gear/guardiano_armatura_t1.webp",
+  "assets/gear/guardiano_armatura_t2.webp",
+  "assets/gear/guardiano_armatura_t3.webp",
+  "assets/gear/guardiano_scudo_t1.webp",
+  "assets/gear/guardiano_scudo_t2.webp",
+  "assets/gear/guardiano_scudo_t3.webp",
+  "assets/gear/maremoto_arma_t1.webp",
+  "assets/gear/maremoto_arma_t2.webp",
+  "assets/gear/maremoto_arma_t3.webp",
+  "assets/gear/maremoto_armatura_t1.webp",
+  "assets/gear/maremoto_armatura_t2.webp",
+  "assets/gear/maremoto_armatura_t3.webp",
+  "assets/gear/minatore_arma_t1.webp",
+  "assets/gear/minatore_arma_t2.webp",
+  "assets/gear/minatore_arma_t3.webp",
+  "assets/gear/minatore_armatura_t1.webp",
+  "assets/gear/minatore_armatura_t2.webp",
+  "assets/gear/minatore_armatura_t3.webp",
+  "assets/gear/sorgente_arma_t1.webp",
+  "assets/gear/sorgente_arma_t2.webp",
+  "assets/gear/sorgente_arma_t3.webp",
+  "assets/gear/sorgente_armatura_t1.webp",
+  "assets/gear/sorgente_armatura_t2.webp",
+  "assets/gear/sorgente_armatura_t3.webp",
+  "assets/gear/tempesta_arma_t1.webp",
+  "assets/gear/tempesta_arma_t2.webp",
+  "assets/gear/tempesta_arma_t3.webp",
+  "assets/gear/tempesta_armatura_t1.webp",
+  "assets/gear/tempesta_armatura_t2.webp",
+  "assets/gear/tempesta_armatura_t3.webp",
   "assets/icons/apple-touch-icon.png",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
@@ -130,9 +194,19 @@
   "assets/materials/muschio.webp",
   "assets/materials/perle.webp",
   "assets/materials/polvere.webp",
+  "assets/mounts/acqua_1.webp",
+  "assets/mounts/acqua_2.webp",
+  "assets/mounts/acqua_3.webp",
+  "assets/mounts/aria_1.webp",
+  "assets/mounts/aria_2.webp",
+  "assets/mounts/aria_3.webp",
+  "assets/mounts/terra_1.webp",
+  "assets/mounts/terra_2.webp",
+  "assets/mounts/terra_3.webp",
   "css/animations.css",
   "css/battle.css",
   "css/components.css",
+  "css/extras.css",
   "css/theme.css",
   "js/core/events.js",
   "js/core/format.js",
@@ -140,36 +214,51 @@
   "js/core/state.js",
   "js/core/storage.js",
   "js/core/version.js",
+  "js/data/achievements.js",
   "js/data/appearance.js",
+  "js/data/art.js",
   "js/data/classes.js",
+  "js/data/companions.js",
   "js/data/elements.js",
   "js/data/enemies.js",
+  "js/data/gear.js",
   "js/data/items.js",
   "js/data/missions.js",
+  "js/data/mounts.js",
   "js/data/stats.js",
   "js/main.js",
+  "js/systems/acquire.js",
   "js/systems/allocation.js",
+  "js/systems/archive.js",
   "js/systems/combat.js",
+  "js/systems/companions.js",
+  "js/systems/feats.js",
   "js/systems/forge.js",
   "js/systems/loot.js",
   "js/systems/missions.js",
+  "js/systems/mounts.js",
   "js/systems/progression.js",
   "js/systems/stats.js",
+  "js/systems/track.js",
   "js/ui/actions.js",
   "js/ui/app.js",
   "js/ui/battle.js",
   "js/ui/components.js",
   "js/ui/dom.js",
+  "js/ui/fx.js",
   "js/ui/icons.js",
   "js/ui/itemart.js",
   "js/ui/pwa.js",
+  "js/ui/screens/archive.js",
   "js/ui/screens/create.js",
   "js/ui/screens/customize.js",
+  "js/ui/screens/feats.js",
   "js/ui/screens/forge.js",
   "js/ui/screens/hero.js",
   "js/ui/screens/inventory.js",
   "js/ui/screens/missions.js",
   "js/ui/screens/more.js",
+  "js/ui/screens/team.js",
   "js/ui/tooltip.js",
   "js/ui/uistate.js",
   "manifest.json",
@@ -185,7 +274,7 @@
       if (missing.length) {
         h += '<p>Questi file non sono stati trovati su GitHub:</p><ul style="color:#ff8c98">';
         missing.forEach(function (m) { h += '<li>' + esc(m) + '</li>'; });
-        h += '</ul><p>Caricali nel repository <b>rispettando la cartella</b> (es. <code>js/ui/itemart.js</code>), poi ricarica.</p>';
+        h += '</ul><p>Caricali nel repository <b>rispettando la cartella</b> (es. <code>js/ui/fx.js</code>), poi ricarica.</p>';
       } else { h += '<p>I file ci sono tutti, ma si è verificato un errore:</p>'; }
       if (err) h += '<pre style="white-space:pre-wrap;background:#15101f;border:1px solid #2b2140;border-radius:10px;padding:10px;font-size:12px;color:#ffb36b">' + esc(err) + '</pre>';
       h += '<p style="margin-top:18px"><button id="bt-reload" style="padding:12px 16px;border-radius:10px;border:0;background:#d4a94f;font-weight:700;margin:4px 6px 4px 0">Ricarica</button>';

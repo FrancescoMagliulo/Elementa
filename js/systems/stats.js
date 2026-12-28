@@ -3,13 +3,16 @@ import { ELEMENTS } from '../data/elements.js';
 import { SUBCLASSES } from '../data/classes.js';
 import { AFFIX_DEFS } from '../data/items.js';
 import { STAT_INFO } from '../data/stats.js';
+import { weaponTrait, shieldTrait } from '../data/gear.js';
 import { MAX_TIME_REDUCTION, BASE_OFFLINE_CAP_H } from '../data/missions.js';
+import { mountMods } from './mounts.js';
+import { archiveMods } from './archive.js';
 export const ATTUNEMENT_BONUS = 0.10; // oggetti dell'elemento del personaggio: +10% stat
 export const PLUS_BONUS = 0.08;       // ogni livello di potenziamento (+1...+10): +8% alle statistiche base dell'oggetto
-const emptyMods = () => ({ pctVIT: 0, pctATK: 0, pctDEF: 0, pctVEL: 0, flatCRT: 0, flatCRD: 0, flatSCH: 0, flatFOR: 0,
+export const emptyMods = () => ({ pctVIT: 0, pctATK: 0, pctDEF: 0, pctVEL: 0, flatCRT: 0, flatCRD: 0, flatSCH: 0, flatFOR: 0,
   timeRed: 0, goldPct: 0, xpPct: 0, matPct: 0, offlinePct: 0, offlineCapBonusH: 0, extraRolls: 0, extraRollChance: 0,
   dmgRed: 0, healPct: 0, aoePct: 0, slowChance: 0, craftRed: 0, elemDmg: { aria: 0, terra: 0, acqua: 0 } });
-const addMods = (t, src) => { for (const [k, v] of Object.entries(src)) t[k] = (t[k] || 0) + v; };
+export const addMods = (t, src) => { for (const [k, v] of Object.entries(src || {})) t[k] = (t[k] || 0) + v; };
 export function collectMods(state, equipped = state.equipped) {
   const p = state.player; const mods = emptyMods(); const el = ELEMENTS[p.element];
   addMods(mods, el.mods);
@@ -21,28 +24,34 @@ export function collectMods(state, equipped = state.equipped) {
       if (a.key === 'elemDmg') mods.elemDmg[a.element] += a.value; else mods[a.key] = (mods[a.key] || 0) + a.value;
     }
   }
+  const w = equipped.arma; if (w && w.sub === p.subclass) addMods(mods, weaponTrait(p.subclass).mods);
+  const sh = equipped.scudo; if (sh && sh.sub === p.subclass && shieldTrait(p.subclass)) addMods(mods, shieldTrait(p.subclass).mods);
+  addMods(mods, mountMods(state)); addMods(mods, archiveMods(state));
   mods.timeRed = Math.min(MAX_TIME_REDUCTION, mods.timeRed);
   return mods;
 }
 export const offlineCapMs = (mods) => (BASE_OFFLINE_CAP_H + mods.offlineCapBonusH) * 3600 * 1000;
 export const isAttuned = (item, element) => !!item && ((item.element && item.element === element) || (item.hybrid && item.hybrid.includes(element)));
-// alloc = punti statistica (se omesso usa quelli del giocatore; serve per le anteprime)
+// Formula centrale delle statistiche (usata anche per i compagni)
+export function statsCore({ level: L, mods, flat, pts }) {
+  const f = { ...flat }; for (const k of Object.keys(STAT_INFO)) f[k] = (f[k] || 0) + ((pts && pts[k]) || 0) * STAT_INFO[k].perPoint;
+  return {
+    VIT: (100 + 12 * (L - 1) + f.VIT) * (1 + mods.pctVIT / 100), ATK: (10 + 2 * (L - 1) + f.ATK) * (1 + mods.pctATK / 100),
+    DEF: (5 + 1.2 * (L - 1) + f.DEF) * (1 + mods.pctDEF / 100), VEL: (100 + 0.5 * (L - 1) + f.VEL) * (1 + mods.pctVEL / 100),
+    CRT: Math.min(60, 5 + f.CRT + mods.flatCRT), CRD: 150 + f.CRD + mods.flatCRD,
+    SCH: Math.min(40, 3 + f.SCH + mods.flatSCH), FOR: f.FOR + mods.flatFOR,
+  };
+}
 export function computeStats(state, equipped = state.equipped, alloc = null) {
-  const p = state.player; const L = p.level; const pts = alloc || p.alloc || {}; const mods = collectMods(state, equipped);
+  const p = state.player; const mods = collectMods(state, equipped);
   const flat = { VIT: 0, ATK: 0, DEF: 0, VEL: 0, CRT: 0, CRD: 0, SCH: 0, FOR: 0 };
   for (const item of Object.values(equipped)) {
     if (!item) continue;
     const mul = (isAttuned(item, p.element) ? 1 + ATTUNEMENT_BONUS : 1) * (1 + PLUS_BONUS * (item.plus || 0));
     for (const [stat, val] of Object.entries(item.stats)) flat[stat] += val * mul;
   }
-  for (const k of Object.keys(STAT_INFO)) flat[k] += (pts[k] || 0) * STAT_INFO[k].perPoint;
-  const stats = {
-    VIT: (100 + 12 * (L - 1) + flat.VIT) * (1 + mods.pctVIT / 100), ATK: (10 + 2 * (L - 1) + flat.ATK) * (1 + mods.pctATK / 100),
-    DEF: (5 + 1.2 * (L - 1) + flat.DEF) * (1 + mods.pctDEF / 100), VEL: (100 + 0.5 * (L - 1) + flat.VEL) * (1 + mods.pctVEL / 100),
-    CRT: Math.min(60, 5 + flat.CRT + mods.flatCRT), CRD: 150 + flat.CRD + mods.flatCRD,
-    SCH: Math.min(40, 3 + flat.SCH + mods.flatSCH), FOR: flat.FOR + mods.flatFOR,
-  };
-  return { stats, mods, power: computePower(stats, L) };
+  const stats = statsCore({ level: p.level, mods, flat, pts: alloc || p.alloc || {} });
+  return { stats, mods, power: computePower(stats, p.level) };
 }
 export function computePower(s, level) {
   const R = s.DEF / (s.DEF + 100 + 10 * level);

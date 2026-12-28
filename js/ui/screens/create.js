@@ -1,6 +1,7 @@
 // Creazione del personaggio: nome -> fazione -> sottoclasse -> aspetto (aspetto, aura, titolo)
 import { ELEMENTS, ELEMENT_IDS } from '../../data/elements.js';
 import { subclassesOf, SUBCLASSES } from '../../data/classes.js';
+import { SUB_GEAR, weaponTrait } from '../../data/gear.js';
 import { looksOf, LOOK_MAP, lookArt, AURAS, AURA_MAP, TITLES } from '../../data/appearance.js';
 import { VERSION } from '../../core/version.js';
 import { ui } from '../uistate.js';
@@ -18,11 +19,13 @@ export function createScreen() {
         <p class="passive"><b>${e.passiveName}.</b> ${e.passiveText}</p><p class="bonus">${e.bonusText}</p>
         <p class="muted small">${e.playstyle}</p>
         <p class="muted small">Vantaggio su ${ELEMENTS[e.beats].name} · Debole contro ${ELEMENTS[e.weakTo].name}</p></div></button>`; }).join('');
-  const subCards = el ? subclassesOf(c.element).map((s) => `
+  const subCards = el ? subclassesOf(c.element).map((s) => { const g = SUB_GEAR[s.id]; return `
     <button type="button" class="pick-card pick-sub el-${c.element} ${c.subclass === s.id ? 'selected' : ''}" data-act="create-sub" data-id="${s.id}">
       <div class="pick-body"><h3>${s.name} <span class="role">${s.role}</span></h3>
-        <p class="passive"><b>Passiva.</b> ${s.passive}</p><p class="ability"><b>${s.ability.name}.</b> ${s.ability.text}</p>
-        <p class="build-line">★ ${s.build}</p></div></button>`).join('') : '';
+        <p class="passive"><b>Passiva.</b> ${s.passive}</p>
+        ${s.abilities.map((a) => `<p class="ability"><b>${a.name}</b> <span class="muted">(${a.lv === 1 ? 'dall’inizio' : `livello ${a.lv}`})</span> · ${a.text}</p>`).join('')}
+        <p class="ability"><b>Arma:</b> ${g.arma[0]} → ${g.arma[2]} · <i>${weaponTrait(s.id).name}</i>: ${weaponTrait(s.id).text}${s.shield ? ' · <b>Usa lo scudo</b>' : ''}</p>
+        <p class="build-line">★ ${s.build}</p></div></button>`; }).join('') : '';
   let looks = '';
   if (el) {
     const lookCards = looksOf(c.element).map((l) => `

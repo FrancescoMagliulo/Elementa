@@ -33,7 +33,7 @@ export function installTooltips() {
   });
   document.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) show(el); });
   document.addEventListener('focusout', () => { if (!pinned) hide(); });
-  document.addEventListener('click', (e) => {   // telefono: un tocco apre, un altro tocco chiude
+  document.addEventListener('click', (e) => {
     const el = e.target.closest && e.target.closest('[data-tip]');
     if (!el) { hide(); return; }
     if (pinned === el) { hide(); return; }
